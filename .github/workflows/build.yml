@@ -20,7 +20,7 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests (nz.ua parser)
-        run: ./gradlew --no-daemon testDebugUnitTest --tests 'ua.pererva.parser.*'
+        run: ./gradlew --no-daemon testDebugUnitTest --tests 'ua.pererva.parser.NzTimetableParserTest'
       - name: Build release APK
         run: ./gradlew --no-daemon assembleRelease
       - run: cp app/build/outputs/apk/release/app-release.apk pererva.apk

@@ -121,7 +121,7 @@ You need JDK 17+ and the Android SDK (platform 35). You can also open the folder
 ## Tests
 
 ```bash
-./gradlew testDebugUnitTest --tests 'ua.pererva.parser.*'   # parser tests on a real nz.ua layout
+./gradlew testDebugUnitTest --tests '*NzTimetableParserTest*' # parser tests on a real nz.ua layout
 ./gradlew recordPaparazziDebug                              # re-render the screenshots in docs/screens
 NZ_PDF=/path/to/your.pdf ./gradlew testDebugUnitTest --tests '*PdfImporterLocalTest*' -i
 ```
