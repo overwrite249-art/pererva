@@ -27,7 +27,6 @@ class NzTimetableParserTest {
     private fun check(result: NzTimetableParser.Result) {
         val tt = result.timetable
         assertEquals("9 клас", tt.className)
-        assertEquals("30 листопада — 6 грудня", tt.weekLabel)
         assertEquals(9, tt.bells.size)
         assertEquals(LocalTime.of(8, 15), tt.bells[0].start)
         assertEquals(LocalTime.of(9, 0), tt.bells[0].end)
@@ -41,7 +40,8 @@ class NzTimetableParserTest {
             "Історія України", "Громадянська освіта", "Фізична культура"), mon.map { it?.name })
         assertEquals("Коваль Марія Михайлівна", mon[0]!!.teacher)
         assertEquals("1 клас", mon[0]!!.room)
-        assertEquals("заміна", mon[6]!!.note)
+        assertEquals("", mon[6]!!.note)   // «(заміна)» is week-specific, not kept
+        assertEquals("Фізична культура", mon[6]!!.name)
         assertEquals("спортивна кімната", mon[6]!!.room)
 
         val tue = tt.lessonsOn(DayOfWeek.TUESDAY)

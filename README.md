@@ -1,6 +1,6 @@
 # Перерва
 
-An Android app with a home-screen widget that shows how long is left until the next school bell. It can import your weekly timetable from **nz.ua (Нові знання)** or let you type it in by hand.
+An Android app with a home-screen widget that shows how long is left until the next school bell. It can import your timetable from **nz.ua (Нові знання)** — one PDF covers the whole year, because the same week repeats — or let you type it in by hand.
 
 <p>
   <img src="docs/screens/setup1Welcome.png" width="200">
@@ -11,19 +11,21 @@ An Android app with a home-screen widget that shows how long is left until the n
 
 ## Download
 
-- **APK:** [**pererva-1.0.0.apk**](https://github.com/overwrite249-art/pererva/releases/download/v1.0.0/pererva-1.0.0.apk), from [Releases → v1.0.0](https://github.com/overwrite249-art/pererva/releases/tag/v1.0.0). It is a release build (R8-minified) signed with a debug key, so you can sideload it straight away. SHA-256: `f013b2c6947dd43f39e3dace6e5eb8fc57b2f668d800ff6ce331f7bb9e3380b2`
+- **APK:** [**pererva-1.0.1.apk**](https://github.com/overwrite249-art/pererva/releases/download/v1.0.1/pererva-1.0.1.apk), from [Releases → v1.0.1](https://github.com/overwrite249-art/pererva/releases/tag/v1.0.1). It is a release build (R8-minified) signed with a debug key, so you can sideload it straight away. SHA-256: `d93b8358a7561e4477087913c7fcad5a7d3c9887165d69a2c0e52c40b040de9c`
 - Every push to `main` also builds an APK through GitHub Actions (**Actions → Build APK → Artifacts**). Tags `v*` attach the APK to a GitHub Release.
 
 Requires **Android 6.0+ (API 23)** and targets Android 15 (API 35). Android 14 is supported.
 
 > If Android blocks the install: Settings → Apps → *your browser/file manager* → "Install unknown apps" → allow.
 
-## What's in 1.0.0
+## What's in 1.0.1
+
+**1.0.1:** the nz.ua timetable is treated as the timetable for the whole year — it repeats every week. Week dates and one-off «(заміна)» marks are no longer imported (and are cleared from timetables imported with 1.0.0).
 
 ### First-run setup (light theme, animated)
 1. **Welcome.** Two widget cards float in and bob. The title letters drop in one at a time on springs.
 2. **«Заповни розклад або скачай з Нових знань»** (fill in the timetable, or download it from nz.ua):
-   - **Скачати з Нових знань** (download from nz.ua): pick the weekly-timetable PDF exported from nz.ua. A scanning animation plays while the PDF is read. Then you get a preview with animated counters (lessons / days / bells) and the whole week, cards appearing one after another.
+   - **Скачати з Нових знань** (download from nz.ua): pick the timetable PDF exported from nz.ua (any week works; the timetable repeats every week). A scanning animation plays while the PDF is read. Then you get a preview with animated counters (lessons / days / bells) and the whole week, cards appearing one after another.
    - **Заповнити вручну** (fill in by hand): enter lessons day by day.
    - «Як отримати PDF?» (how do I get the PDF?) expands step-by-step instructions and a button that opens nz.ua.
 3. **Lessons** (manual path only): day chips, one row per bell, and a bottom sheet with subject suggestions. You can copy a whole day from another day.
@@ -76,9 +78,9 @@ nz.ua exports the week as a grid: «Урок | 30 понеділок | 1 вів�
    - It finds the weekday header and builds column ranges from it.
    - It reads lesson numbers and bell times (`1. / 08:15 / 09:00`) from the left column.
    - It assigns text to rows using the table borders. If a PDF has no borders, it falls back to gap clustering.
-   - It parses each cell. The trailing lines with 3 words or fewer are the teacher (surname, first name, patronymic). The `…[n]` line is the room. Smaller-font lines such as «(заміна)» become a note, shown as an orange chip.
+   - It parses each cell. The trailing lines with 3 words or fewer are the teacher (surname, first name, patronymic). The `…[n]` line is the room. Smaller-font lines such as «(заміна)» are week-specific, so they are skipped.
    - It handles split groups in one cell, and words that the PDF engine splits at kerning gaps.
-3. The title line gives the class («9 клас») and the week label.
+3. The title line gives the class («9 клас»). The dates in the header are ignored: the grid is applied to every week of the year.
 
 Teachers are shown the way Ukrainian schools address them: first name and patronymic («Тістечок Надія Богданівна» becomes «Надія Богданівна»).
 
@@ -133,7 +135,7 @@ NZ_PDF=/path/to/your.pdf ./gradlew testDebugUnitTest --tests '*PdfImporterLocalT
 
 - ✅ Setup flow, nz.ua PDF import, manual lessons and bells, home screen with the animated countdown, widget, PDF share/open intent, demo mode.
 - ⚠️ **Not run on a physical phone or emulator yet.** It was built, unit-tested, Robolectric-tested and screenshot-tested in CI-like conditions. Please report anything odd on your device.
-- The nz.ua import reads the **PDF** export. There is no nz.ua login or API, and nz.ua has no public one. The PDF covers one week, including that week's substitutions, so re-import it when the timetable changes (⋯ → «Імпортувати з nz.ua»).
+- The nz.ua import reads the **PDF** export. There is no nz.ua login or API, and nz.ua has no public one. One import lasts the whole year. If the school changes the timetable, import the new PDF (⋯ → «Імпортувати з nz.ua»).
 - The release APK is signed with a **debug key**. An APK built by CI has a different debug key, so uninstall before switching between them. Use your own keystore for anything public.
 - The widget has a fixed 4×2 layout (316×178 dp) to match the Figma design, and it can't be resized.
 - The widget timer shows `mm:ss` (Chronometer). The «25хв 0с» text style is only used on Android 6.

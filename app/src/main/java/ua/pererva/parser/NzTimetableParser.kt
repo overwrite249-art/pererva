@@ -19,6 +19,9 @@ import kotlin.math.abs
  *
  * Every cell is "subject / (заміна) / teacher (may wrap) / room[id]".
  *
+ * The weekly grid is the school's timetable for the whole year: the same lessons repeat every
+ * week, so the dates in the header and one-off remarks such as «(заміна)» are not kept.
+ *
  * This class is pure Kotlin (no Android APIs) so it can be unit-tested on the JVM;
  * [PdfImporter] feeds it the words and ruling lines it pulls out of the PDF.
  */
@@ -163,7 +166,6 @@ object NzTimetableParser {
         // 6) Title: "Розклад на тиждень для 9 класу (30 листопада — 6 грудня)"
         val titleLine = toLines(words.filter { it.top < headerY - 2f }).firstOrNull { it.text.contains("Розклад", true) }?.text.orEmpty()
         val className = Regex("""для\s+(.+?)\s+класу""").find(titleLine)?.groupValues?.get(1)?.let { "$it клас" }.orEmpty()
-        val week = Regex("""\(([^)]*)\)""").find(titleLine)?.groupValues?.get(1).orEmpty()
 
         return Result(
             Timetable(
@@ -171,7 +173,6 @@ object NzTimetableParser {
                 days = days.filterValues { it.isNotEmpty() },
                 source = Timetable.Source.NZ_UA,
                 className = className,
-                weekLabel = week,
             ),
             titleLine,
         )
@@ -212,13 +213,12 @@ object NzTimetableParser {
 
     /** "Фізика / Тістечок Надія / Богданівна / 9 клас[9]" → Lesson. Handles split groups too. */
     private fun parseCell(lines: List<Line>, medianSize: Float): Lesson? {
-        val notes = mutableListOf<String>()
+        // Smaller-font remarks like «(заміна)» only apply to the exported week — skip them.
         val content = mutableListOf<String>()
         lines.sortedBy { it.y }.forEach { l ->
             val t = l.text.trim()
             if (t.isEmpty()) return@forEach
-            if (noteLine.matches(t) || l.size < medianSize * 0.95f) notes += t.trim('(', ')', ' ')
-            else content += t
+            if (!noteLine.matches(t) && l.size >= medianSize * 0.95f) content += t
         }
         if (content.isEmpty()) return null
 
@@ -253,7 +253,6 @@ object NzTimetableParser {
             name = names.joinToString(" / "),
             teacher = parsed.map { it.teacher }.filter { it.isNotBlank() }.distinct().joinToString(" / "),
             room = parsed.map { it.room }.filter { it.isNotBlank() }.distinct().joinToString(" / "),
-            note = notes.distinct().joinToString(", "),
         )
     }
 }

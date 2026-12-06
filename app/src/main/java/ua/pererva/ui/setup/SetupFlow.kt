@@ -363,7 +363,7 @@ internal fun SourceStep(
         subtitle = when (state) {
             is ImportState.Done -> "Готово! Ось що я знайшов у PDF. Перевір, і поїхали."
             ImportState.Working -> "Секунду, читаю таблицю…"
-            else -> "На nz.ua розклад тижня можна зберегти у PDF — я сам розберу уроки, вчителів, кабінети й дзвінки."
+            else -> "Збережи розклад з nz.ua у PDF один раз — я розберу уроки, вчителів, кабінети й дзвінки, і вони повторюватимуться кожного тижня."
         },
         bottom = {
             when (state) {
@@ -449,12 +449,12 @@ private fun SourceOptions(failed: ImportState.Failed?, onPickPdf: () -> Unit, on
                 Spacer(Modifier.width(14.dp))
                 Column {
                     Text("Скачати з Нових знань", style = MaterialTheme.typography.titleLarge)
-                    Text("nz.ua · PDF розкладу на тиждень", style = MaterialTheme.typography.labelMedium, color = Ink.soft)
+                    Text("nz.ua · один PDF на весь рік", style = MaterialTheme.typography.labelMedium, color = Ink.soft)
                 }
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                "Уроки, вчителі, кабінети, заміни й час дзвінків заповняться самі.",
+                "Уроки, вчителі, кабінети й час дзвінків заповняться самі — і повторюватимуться щотижня.",
                 style = MaterialTheme.typography.bodyMedium, color = Ink.soft,
             )
             Spacer(Modifier.height(16.dp))
@@ -470,7 +470,7 @@ private fun SourceOptions(failed: ImportState.Failed?, onPickPdf: () -> Unit, on
             AnimatedVisibility(howTo, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     HowToLine(1, "Зайди на nz.ua під своїм акаунтом учня чи батьків.")
-                    HowToLine(2, "Відкрий «Розклад» і обери потрібний тиждень.")
+                    HowToLine(2, "Відкрий «Розклад» — підійде будь-який тиждень, він однаковий увесь рік.")
                     HowToLine(3, "Натисни друк / «Зберегти як PDF» і збережи файл.")
                     HowToLine(4, "Повернись сюди й натисни «Обрати PDF». Або просто «Поділитися» файлом у «Перерву».")
                     SecondaryButton(

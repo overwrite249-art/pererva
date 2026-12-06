@@ -11,7 +11,7 @@ data class Lesson(
     val name: String,
     val teacher: String = "",
     val room: String = "",
-    /** Small remark from nz.ua, e.g. "заміна" (substitution). */
+    /** Optional short remark shown as a chip (set by hand; nz.ua imports leave it empty). */
     val note: String = "",
 ) {
     /**
@@ -37,8 +37,6 @@ data class Timetable(
     val source: Source = Source.MANUAL,
     /** e.g. "9 клас" — shown in the app header. */
     val className: String = "",
-    /** e.g. "30 листопада — 6 грудня" for nz.ua imports. */
-    val weekLabel: String = "",
 ) {
     enum class Source { MANUAL, NZ_UA }
 
@@ -59,7 +57,6 @@ data class Timetable(
         put("v", 1)
         put("source", source.name)
         put("className", className)
-        put("weekLabel", weekLabel)
         put("bells", JSONArray().apply {
             bells.forEach { put(JSONArray().put(it.start.toString()).put(it.end.toString())) }
         })
@@ -102,22 +99,24 @@ data class Timetable(
                     Bell(LocalTime.parse(p.getString(0)), LocalTime.parse(p.getString(1)))
                 }
             }
+            val source = runCatching { Source.valueOf(o.optString("source")) }.getOrDefault(Source.MANUAL)
+            // 1.0.0 stored the one-week «заміна» marks from nz.ua; the timetable repeats all year, so drop them.
+            val keepNotes = source != Source.NZ_UA
             val daysObj = o.getJSONObject("days")
             val days = DayOfWeek.entries.mapNotNull { day ->
                 if (!daysObj.has(day.name)) return@mapNotNull null
                 val arr = daysObj.getJSONArray(day.name)
                 day to (0 until arr.length()).map { i ->
                     if (arr.isNull(i)) null else arr.getJSONObject(i).let {
-                        Lesson(it.optString("n"), it.optString("t"), it.optString("r"), it.optString("x"))
+                        Lesson(it.optString("n"), it.optString("t"), it.optString("r"), if (keepNotes) it.optString("x") else "")
                     }
                 }
             }.toMap()
             return Timetable(
                 bells = bells,
                 days = days,
-                source = runCatching { Source.valueOf(o.optString("source")) }.getOrDefault(Source.MANUAL),
+                source = source,
                 className = o.optString("className"),
-                weekLabel = o.optString("weekLabel"),
             )
         }
     }

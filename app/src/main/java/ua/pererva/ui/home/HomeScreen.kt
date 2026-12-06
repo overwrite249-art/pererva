@@ -207,9 +207,9 @@ fun HomeScreen(
                         Tab.NOW -> NowTab(tt, status, now, demoEnd, onDemo = { demoEnd = it }, onEdit = { tab = Tab.LESSONS })
                         Tab.LESSONS -> {
                             Spacer(Modifier.height(6.dp))
-                            if (tt.source == Timetable.Source.NZ_UA && tt.weekLabel.isNotBlank()) {
+                            if (tt.source == Timetable.Source.NZ_UA) {
                                 Text(
-                                    "Імпортовано з nz.ua · ${tt.weekLabel}",
+                                    "Імпортовано з nz.ua · повторюється щотижня",
                                     style = MaterialTheme.typography.labelMedium, color = Ink.soft, modifier = Modifier.padding(bottom = 12.dp, start = 4.dp),
                                 )
                             }
