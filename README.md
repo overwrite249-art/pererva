@@ -1,5 +1,7 @@
 # Перерва
 
+<img src="docs/screens/icon.png" width="96" align="right">
+
 An Android app with a home-screen widget that shows how long is left until the next school bell. It can import your timetable from **nz.ua (Нові знання)** — one PDF covers the whole year, because the same week repeats — or let you type it in by hand.
 
 <p>
@@ -11,16 +13,23 @@ An Android app with a home-screen widget that shows how long is left until the n
 
 ## Download
 
-- **APK:** [**pererva.apk (1.0.2)**](https://github.com/overwrite249-art/pererva/releases/download/v1.0.2/pererva.apk), from [Releases → v1.0.2](https://github.com/overwrite249-art/pererva/releases/tag/v1.0.2). It is a release build (R8-minified) signed with the permanent Pererva release key. SHA-256: `d7f04a3a175e62f4dba61f9858c415ff6a43cba3a65bbb68a88e2e8cff3a96cc`
+- **APK:** [**pererva-1.1.0.apk**](https://github.com/overwrite249-art/pererva/releases/download/v1.1.0/pererva-1.1.0.apk), from [Releases → v1.1.0](https://github.com/overwrite249-art/pererva/releases/tag/v1.1.0). It is a release build (R8-minified) signed with the project key (see [Signing](#signing)). SHA-256: `02b5638285dc293ee77d07dfd250f50585747421168dada87dfffa764b96fa6c`
 - Every push to `main` also builds an APK through GitHub Actions (**Actions → Build APK → Artifacts**). Tags `v*` attach the APK to a GitHub Release.
 
 Requires **Android 6.0+ (API 23)** and targets Android 15 (API 35). Android 14 is supported.
 
 > If Android blocks the install: Settings → Apps → *your browser/file manager* → "Install unknown apps" → allow.
 
-## What's in 1.0.2
+## What's in 1.1.0
 
-**1.0.2:** the widget now scales to whatever size your launcher gives it (it used to be a fixed 316×178dp box, so on narrower 4-column grids its edges were cut off), and it can be resized. New launcher icon (a school bell inside a countdown ring, adaptive + themed icon on Android 13+). The «Як отримати PDF?» steps now say «Відкрий розклад і натисни «Для друку» на сайті». Release builds are signed with a permanent release key instead of a throwaway debug key — **if you have 1.0.0/1.0.1 installed, uninstall it once before installing 1.0.2**.
+**1.1.0:**
+- The widget now fits whatever size the launcher gives it (no more clipped edges) and can be resized. All text is drawn by the app, so the Kelly Slab titles show on every launcher. Long lesson names wrap onto two lines.
+- New adaptive launcher icon (countdown ring around a bell), with a themed/monochrome version for Android 13+.
+- The PDF tutorial now says «Відкрий розклад і нажми для друку на сайті» ("open the timetable and press print on the website").
+- The release APK is signed with a dedicated project key, the same certificate as 1.0.x, so it updates over them.
+
+<p><img src="docs/screens/widget_lesson.png" width="300"> <img src="docs/screens/widget_nolessons.png" width="300"></p>
+
 
 **1.0.1:** the nz.ua timetable is treated as the timetable for the whole year — it repeats every week. Week dates and one-off «(заміна)» marks are no longer imported (and are cleared from timetables imported with 1.0.0).
 
@@ -65,7 +74,7 @@ The card colour follows the widget's design: crimson when more than 30 minutes a
 **To see it without waiting for a real lesson**, long-press the timer or choose ⋯ → «Демо таймера». This plays the last 75 seconds of a lesson.
 
 ### Widget
-This is the Android widget from `school-widgets.zip` (the Figma "Phone widget" designs). It now reads the timetable you set up in the app instead of a hard-coded `Schedule.kt`.
+This is the Android widget from `school-widgets.zip` (the Figma "Phone widget" designs). It reads the timetable you set up in the app. The art is shown with `fitCenter`, and all text is drawn by `WidgetRenderer` into an alpha-only bitmap at the same 703:395 ratio, so the widget scales to any size and keeps its fonts. The live seconds are a `Chronometer` placed over the art.
 - It has 6 designs: Перерва (break), Немає уроків (no lessons), and lesson >30 / 20–30 / 10–20 / <10 min.
 - The seconds tick live through Android's `Chronometer` (API 24+), so it uses no extra battery. On Android 6 it shows minutes and refreshes once a minute.
 - It redraws exactly at bell times and at 30, 20 and 10 minutes before the end. It uses exact alarms (`USE_EXACT_ALARM` on 13+), and also refreshes after reboot, time changes and app updates.
@@ -122,6 +131,21 @@ Stack: Kotlin 2.0, Jetpack Compose (BOM 2024.12), Material 3 (used only for shee
 ```
 You need JDK 17+ and the Android SDK (platform 35). You can also open the folder in Android Studio.
 
+## Signing
+
+Release APKs are signed with the project key **pererva-release.p12** (PKCS12, alias `pererva`, certificate SHA-256 `03:31:86:FD:2A:9B:B4:3D:33:4F:0C:ED:77:D9:65:9E:BE:77:D1:15:E0:09:08:C5:A2:FC:83:86:43:03:C4:4A`, valid until 2056). The keystore and its password are **not in this repo**: keep them safe. Without them you can't publish updates that install over the current app.
+
+To sign a release build, create `keystore.properties` next to `settings.gradle.kts` (it's git-ignored):
+```properties
+storeFile=/path/to/pererva-release.p12
+storePassword=…
+keyAlias=pererva
+keyPassword=…        # same as storePassword (PKCS12)
+```
+Then run `./gradlew assembleRelease`. Without the file, release builds fall back to the debug key.
+
+> ⚠️ **v1.0.2** was built in a parallel session and signed with a *different* key (`CN=Pererva, O=overwrite249-art, C=UA`, SHA-256 `eb18be7f…8fde81`). Its keystore only exists in this repo's Actions secrets `PERERVA_KEYSTORE_*`. It can't install over 1.0.0/1.0.1/1.1.0 (or the other way round) without uninstalling first. 1.1.0 includes everything 1.0.2 did and more, so use 1.1.0.
+
 ## Tests
 
 ```bash
@@ -138,16 +162,12 @@ NZ_PDF=/path/to/your.pdf ./gradlew testDebugUnitTest --tests '*PdfImporterLocalT
 - ✅ Setup flow, nz.ua PDF import, manual lessons and bells, home screen with the animated countdown, widget, PDF share/open intent, demo mode.
 - ⚠️ **Not run on a physical phone or emulator yet.** It was built, unit-tested, Robolectric-tested and screenshot-tested in CI-like conditions. Please report anything odd on your device.
 - The nz.ua import reads the **PDF** export. There is no nz.ua login or API, and nz.ua has no public one. One import lasts the whole year. If the school changes the timetable, import the new PDF (⋯ → «Імпортувати з nz.ua»).
-- Release APKs are signed with the permanent key `pererva-release.jks` (alias `pererva`), which is **not** in the repo. CI reads it from the secrets `PERERVA_KEYSTORE_BASE64` (the .jks, base64) and `PERERVA_KEYSTORE_PASSWORD`; locally, set `PERERVA_KEYSTORE=/path/to/pererva-release.jks` and `PERERVA_KEYSTORE_PASSWORD`. Without them the build falls back to a debug key, and that APK can't be installed over a release-signed one. Release cert SHA-256: `EB:18:BE:7F:AE:0E:FE:18:A3:82:22:FE:E7:CE:71:09:23:C2:4F:5C:25:CB:26:74:E9:6C:BE:F2:AF:8F:DE:81`
-- The widget has a fixed 4×2 layout (316×178 dp) to match the Figma design, and it can't be resized.
+- APKs built by CI (Actions artifacts) are signed with CI's debug key, not the project key, so they don't update over the release APK.
 - The widget timer shows `mm:ss` (Chronometer). The «25хв 0с» text style is only used on Android 6.
-- The launcher icon is the widget mascot as a plain PNG. It is not an adaptive icon yet.
 
 ## Ideas for next versions
-- Adaptive launcher icon and themed icon (Android 13+).
 - Notification "5 minutes to the bell" (optional).
 - Separate odd and even weeks (чисельник / знаменник), and multiple classes.
-- A resizable widget layout.
 
 ## Credits
 - Widget art: from the Figma file in `school-widgets.zip`. The mascot style is inspired by Duolingo's Duo.
