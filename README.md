@@ -11,7 +11,7 @@ An Android app with a home-screen widget that shows how long is left until the n
 
 ## Download
 
-- **APK:** [`apk/pererva-1.0.0.apk`](apk/pererva-1.0.0.apk). It is a release build (R8-minified) signed with a debug key, so you can sideload it straight away.
+- **APK:** [**pererva-1.0.0.apk**](https://github.com/overwrite249-art/pererva/releases/download/v1.0.0/pererva-1.0.0.apk), from [Releases → v1.0.0](https://github.com/overwrite249-art/pererva/releases/tag/v1.0.0). It is a release build (R8-minified) signed with a debug key, so you can sideload it straight away. SHA-256: `f013b2c6947dd43f39e3dace6e5eb8fc57b2f668d800ff6ce331f7bb9e3380b2`
 - Every push to `main` also builds an APK through GitHub Actions (**Actions → Build APK → Artifacts**). Tags `v*` attach the APK to a GitHub Release.
 
 Requires **Android 6.0+ (API 23)** and targets Android 15 (API 35). Android 14 is supported.
