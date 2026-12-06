@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Build
+import android.os.Bundle
 import android.os.SystemClock
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -31,6 +32,11 @@ import java.time.ZoneId
 class SchoolWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        updateAll(context)
+    }
+
+    /** Launcher resized the widget (or rotated) → re-fit the design to the new size. */
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
         updateAll(context)
     }
 
@@ -79,8 +85,10 @@ class SchoolWidgetProvider : AppWidgetProvider() {
 
             val now = LocalDateTime.now()
             val state = WidgetStateCalculator.compute(TimetableStore.load(context), now)
-            val views = build(context, state, now)
-            ids.forEach { manager.updateAppWidget(it, views) }
+            ids.forEach { id ->
+                val (w, h) = WidgetScaler.sizeDp(context, manager, id)
+                manager.updateAppWidget(id, build(context, state, now, w, h))
+            }
 
             var next = state.nextChange
             if (state is WidgetState.Countdown && !liveSeconds) {
@@ -91,13 +99,14 @@ class SchoolWidgetProvider : AppWidgetProvider() {
             scheduleRefresh(context, next)
         }
 
-        private fun build(context: Context, state: WidgetState, now: LocalDateTime): RemoteViews =
+        private fun build(context: Context, state: WidgetState, now: LocalDateTime, wDp: Float, hDp: Float): RemoteViews =
             when (state) {
                 is WidgetState.NoLessons -> RemoteViews(context.packageName, R.layout.widget_no_lessons).apply {
                     setImageViewResource(R.id.bg, WidgetTheme.NO_LESSONS.background)
                     setTextViewText(R.id.title, state.title)
                     setTextViewText(R.id.subtitle, state.subtitle)
                     setTextViewText(R.id.list, state.lessons.joinToString("\n"))
+                    WidgetScaler.applyNoLessons(context, this, wDp, hDp)
                     setOnClickPendingIntent(R.id.root, openAppIntent(context))
                 }
 
@@ -107,6 +116,7 @@ class SchoolWidgetProvider : AppWidgetProvider() {
                     setTextViewText(R.id.next, state.next)
                     setTextViewText(R.id.teacher, state.teacher)
                     setTextViewText(R.id.schedule, scheduleText(state.schedule))
+                    WidgetScaler.applyLesson(context, this, wDp, hDp, state.title)
 
                     val left = Duration.between(now, state.endsAt)
                     if (liveSeconds && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {

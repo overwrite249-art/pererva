@@ -13,14 +13,24 @@ android {
         applicationId = "ua.pererva"
         minSdk = 23          // Android 6.0+ (java.time via core library desugaring)
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
     }
 
+    // Permanent release key (pererva-release.jks, alias "pererva"). It is NOT in the repo:
+    // CI decodes it from the PERERVA_KEYSTORE_BASE64 secret; locally point PERERVA_KEYSTORE at the .jks.
+    // Every update must be signed with this same key, or Android refuses to install it over the old app.
+    // Without the key the build falls back to the (throwaway) debug key.
+    val releaseKeystore = System.getenv("PERERVA_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
     signingConfigs {
-        // Debug-key signing so the release APK installs straight away (sideloading).
-        // Swap for your own keystore before publishing anywhere.
-        getByName("debug")
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("PERERVA_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("PERERVA_KEY_ALIAS") ?: "pererva"
+                keyPassword = System.getenv("PERERVA_KEY_PASSWORD") ?: System.getenv("PERERVA_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -28,7 +38,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
     }
     compileOptions {

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon foreground: school bell inside a countdown ring (the yellow dot is the "comet head"). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M54,28 A26,26 0 1,1 54,80 A26,26 0 1,1 54,28 Z"
+        android:strokeWidth="5.5"
+        android:strokeColor="#47FFFFFF"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M54,28 A26,26 0 1,1 28,54"
+        android:strokeWidth="5.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M28,49 A5,5 0 1,1 28,59 A5,5 0 1,1 28,49 Z"
+        android:fillColor="#FFD536" />
+    <path
+        android:pathData="M54,35.8 A2.4,2.4 0 1,1 54,40.6 A2.4,2.4 0 1,1 54,35.8 Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M54,39 C47.6,39 43.6,43.8 43.6,50 L43.6,55.5 C43.6,58 42,60 40,61.5 L40,63 L68,63 L68,61.5 C66,60 64.4,58 64.4,55.5 L64.4,50 C64.4,43.8 60.4,39 54,39 Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M54,63 A3.2,3.2 0 1,1 54,69.4 A3.2,3.2 0 1,1 54,63 Z"
+        android:fillColor="#FFFFFF" />
+</vector>

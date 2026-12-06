@@ -18,7 +18,9 @@ Requires **Android 6.0+ (API 23)** and targets Android 15 (API 35). Android 14 i
 
 > If Android blocks the install: Settings → Apps → *your browser/file manager* → "Install unknown apps" → allow.
 
-## What's in 1.0.1
+## What's in 1.0.2
+
+**1.0.2:** the widget now scales to whatever size your launcher gives it (it used to be a fixed 316×178dp box, so on narrower 4-column grids its edges were cut off), and it can be resized. New launcher icon (a school bell inside a countdown ring, adaptive + themed icon on Android 13+). The «Як отримати PDF?» steps now say «Відкрий розклад і натисни «Для друку» на сайті». Release builds are signed with a permanent release key instead of a throwaway debug key — **if you have 1.0.0/1.0.1 installed, uninstall it once before installing 1.0.2**.
 
 **1.0.1:** the nz.ua timetable is treated as the timetable for the whole year — it repeats every week. Week dates and one-off «(заміна)» marks are no longer imported (and are cleared from timetables imported with 1.0.0).
 
@@ -136,7 +138,7 @@ NZ_PDF=/path/to/your.pdf ./gradlew testDebugUnitTest --tests '*PdfImporterLocalT
 - ✅ Setup flow, nz.ua PDF import, manual lessons and bells, home screen with the animated countdown, widget, PDF share/open intent, demo mode.
 - ⚠️ **Not run on a physical phone or emulator yet.** It was built, unit-tested, Robolectric-tested and screenshot-tested in CI-like conditions. Please report anything odd on your device.
 - The nz.ua import reads the **PDF** export. There is no nz.ua login or API, and nz.ua has no public one. One import lasts the whole year. If the school changes the timetable, import the new PDF (⋯ → «Імпортувати з nz.ua»).
-- The release APK is signed with a **debug key**. An APK built by CI has a different debug key, so uninstall before switching between them. Use your own keystore for anything public.
+- Release APKs are signed with the permanent key `pererva-release.jks` (alias `pererva`), which is **not** in the repo. CI reads it from the secrets `PERERVA_KEYSTORE_BASE64` (the .jks, base64) and `PERERVA_KEYSTORE_PASSWORD`; locally, set `PERERVA_KEYSTORE=/path/to/pererva-release.jks` and `PERERVA_KEYSTORE_PASSWORD`. Without them the build falls back to a debug key, and that APK can't be installed over a release-signed one. Release cert SHA-256: `EB:18:BE:7F:AE:0E:FE:18:A3:82:22:FE:E7:CE:71:09:23:C2:4F:5C:25:CB:26:74:E9:6C:BE:F2:AF:8F:DE:81`
 - The widget has a fixed 4×2 layout (316×178 dp) to match the Figma design, and it can't be resized.
 - The widget timer shows `mm:ss` (Chronometer). The «25хв 0с» text style is only used on Android 6.
 - The launcher icon is the widget mascot as a plain PNG. It is not an adaptive icon yet.

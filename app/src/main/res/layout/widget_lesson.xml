@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Lesson / break widget. Built from Figma frames 24:2, 18:2, 4:266, 18:71, 5:2.
-     Design is 703×395 px; here 1 Figma px = 0.45dp → 316×178dp. -->
+     Design is 703×395 px; 1 Figma px = 0.45dp → 316×178dp at scale 1.
+     The design is scaled to the real widget size in code (WidgetScaler): #content gets
+     padding that letterboxes a 316:178 box, and every child is match_parent and positioned
+     by its own padding, so nothing is ever cut off on narrow launchers. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
     <FrameLayout
-        android:layout_width="316dp"
-        android:layout_height="178dp"
-        android:layout_gravity="center">
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
         <!-- Gradient + Duo mascot exported from Figma (rounded corners baked in) -->
         <ImageView
@@ -23,13 +26,11 @@
         <!-- "Урок" / "Перерва" — Kelly Slab 50 -->
         <TextView
             android:id="@+id/title"
-            android:layout_width="97dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="14.9dp"
-            android:layout_marginTop="13.5dp"
-            android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="12dp"
-            android:autoSizeMaxTextSize="22.5dp"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingStart="14.9dp"
+            android:paddingTop="13.5dp"
+            android:paddingEnd="204.1dp"
             android:fontFamily="@font/kelly_slab"
             android:ellipsize="end"
             android:includeFontPadding="false"
@@ -41,10 +42,11 @@
         <!-- "наступний:урок" — Inter ExtraLight 20 -->
         <TextView
             android:id="@+id/next"
-            android:layout_width="97dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="14.9dp"
-            android:layout_marginTop="41dp"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingStart="14.9dp"
+            android:paddingTop="41dp"
+            android:paddingEnd="204.1dp"
             android:ellipsize="end"
             android:fontFamily="sans-serif-light"
             android:maxLines="1"
@@ -55,14 +57,14 @@
         <!-- "ім’я вчителя" — Inter ExtraLight 20 (right-aligned) -->
         <TextView
             android:id="@+id/teacher"
-            android:layout_width="135dp"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end|top"
-            android:layout_marginTop="16.7dp"
-            android:layout_marginEnd="18.5dp"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingStart="162.5dp"
+            android:paddingTop="16.7dp"
+            android:paddingEnd="18.5dp"
             android:ellipsize="end"
             android:fontFamily="sans-serif-light"
-            android:gravity="end"
+            android:gravity="end|top"
             android:maxLines="1"
             android:text="ім’я вчителя"
             android:textColor="#000000"
@@ -71,24 +73,26 @@
         <!-- "25хв 0с" — Inter SemiBold 100. Live count-down (mm:ss) -->
         <Chronometer
             android:id="@+id/timer_live"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="114.3dp"
-            android:layout_marginTop="27.5dp"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingStart="114.3dp"
+            android:paddingTop="27.5dp"
             android:countDown="true"
             android:fontFamily="sans-serif-medium"
+            android:gravity="start|top"
             android:includeFontPadding="false"
+            android:maxLines="1"
             android:textColor="#000000"
             android:textSize="45dp"
             android:textStyle="bold" />
 
-        <!-- Same spot, text version ("25хв 0с") used when timerStyle = MINUTES_TEXT -->
+        <!-- Same spot, text version ("25хв") used on Android 6 -->
         <TextView
             android:id="@+id/timer_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="114.3dp"
-            android:layout_marginTop="27.5dp"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingStart="114.3dp"
+            android:paddingTop="27.5dp"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -101,10 +105,10 @@
         <!-- Bell schedule — Inter Regular 20, current line Inter Black 30 (spans set in code) -->
         <TextView
             android:id="@+id/schedule"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="19.4dp"
-            android:layout_marginTop="97.7dp"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingStart="19.4dp"
+            android:paddingTop="97.7dp"
             android:fontFamily="sans-serif"
             android:includeFontPadding="false"
             android:lineSpacingMultiplier="1.0"

@@ -470,8 +470,8 @@ private fun SourceOptions(failed: ImportState.Failed?, onPickPdf: () -> Unit, on
             AnimatedVisibility(howTo, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     HowToLine(1, "Зайди на nz.ua під своїм акаунтом учня чи батьків.")
-                    HowToLine(2, "Відкрий «Розклад» — підійде будь-який тиждень, він однаковий увесь рік.")
-                    HowToLine(3, "Натисни друк / «Зберегти як PDF» і збережи файл.")
+                    HowToLine(2, "Відкрий розклад і натисни «Для друку» на сайті.")
+                    HowToLine(3, "Збережи сторінку як PDF — підійде будь-який тиждень, розклад однаковий увесь рік.")
                     HowToLine(4, "Повернись сюди й натисни «Обрати PDF». Або просто «Поділитися» файлом у «Перерву».")
                     SecondaryButton(
                         "Відкрити nz.ua", icon = Icons.AutoMirrored.Rounded.OpenInNew,

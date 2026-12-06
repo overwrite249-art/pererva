@@ -9,3 +9,6 @@ captures/
 .kotlin/
 app/src/test/snapshots/
 apk/*.idsig
+*.jks
+*.keystore
+keystore.properties
