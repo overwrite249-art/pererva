@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -14,21 +16,24 @@ android {
         minSdk = 23          // Android 6.0+ (java.time via core library desugaring)
         targetSdk = 35
         versionCode = 3
-        versionName = "1.0.2"
+        versionName = "1.1.0"
     }
 
-    // Permanent release key (pererva-release.jks, alias "pererva"). It is NOT in the repo:
-    // CI decodes it from the PERERVA_KEYSTORE_BASE64 secret; locally point PERERVA_KEYSTORE at the .jks.
-    // Every update must be signed with this same key, or Android refuses to install it over the old app.
-    // Without the key the build falls back to the (throwaway) debug key.
-    val releaseKeystore = System.getenv("PERERVA_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
+    // Release signing: put keystore.properties next to settings.gradle.kts (never commit it):
+    //   storeFile=/path/to/pererva-release.p12
+    //   storePassword=…
+    //   keyAlias=pererva
+    //   keyPassword=…
+    // Without it (e.g. on CI) the release build falls back to the debug key.
+    val keystoreProps = rootProject.file("keystore.properties")
     signingConfigs {
-        if (releaseKeystore != null) {
+        if (keystoreProps.exists()) {
+            val p = Properties().apply { keystoreProps.inputStream().use { load(it) } }
             create("release") {
-                storeFile = releaseKeystore
-                storePassword = System.getenv("PERERVA_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("PERERVA_KEY_ALIAS") ?: "pererva"
-                keyPassword = System.getenv("PERERVA_KEY_PASSWORD") ?: System.getenv("PERERVA_KEYSTORE_PASSWORD")
+                storeFile = file(p.getProperty("storeFile"))
+                storePassword = p.getProperty("storePassword")
+                keyAlias = p.getProperty("keyAlias")
+                keyPassword = p.getProperty("keyPassword")
             }
         }
     }
@@ -38,7 +43,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

@@ -7,15 +7,10 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Typeface
+import android.content.res.Configuration
 import android.os.Build
-import android.os.Bundle
 import android.os.SystemClock
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.RelativeSizeSpan
-import android.text.style.StyleSpan
-import android.text.style.TypefaceSpan
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import ua.pererva.MainActivity
@@ -27,16 +22,12 @@ import java.time.ZoneId
 
 /**
  * Home-screen widget. Redraws only when something visible changes (lesson/break start or end,
- * 30/20/10 minutes left) — the seconds are ticked by Android's Chronometer, so it costs no battery.
+ * 30/20/10 minutes left) or when it's resized — the seconds are ticked by Android's Chronometer,
+ * so it costs no battery. Text is drawn by [WidgetRenderer] so it scales and keeps its fonts.
  */
 class SchoolWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        updateAll(context)
-    }
-
-    /** Launcher resized the widget (or rotated) → re-fit the design to the new size. */
-    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
         updateAll(context)
     }
 
@@ -50,6 +41,10 @@ class SchoolWidgetProvider : AppWidgetProvider() {
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED -> updateAll(context)
         }
+    }
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle) {
+        updateAll(context)   // resized → redraw at the new size
     }
 
     override fun onDisabled(context: Context) {
@@ -86,8 +81,7 @@ class SchoolWidgetProvider : AppWidgetProvider() {
             val now = LocalDateTime.now()
             val state = WidgetStateCalculator.compute(TimetableStore.load(context), now)
             ids.forEach { id ->
-                val (w, h) = WidgetScaler.sizeDp(context, manager, id)
-                manager.updateAppWidget(id, build(context, state, now, w, h))
+                runCatching { manager.updateAppWidget(id, build(context, manager, id, state, now)) }
             }
 
             var next = state.nextChange
@@ -99,40 +93,54 @@ class SchoolWidgetProvider : AppWidgetProvider() {
             scheduleRefresh(context, next)
         }
 
-        private fun build(context: Context, state: WidgetState, now: LocalDateTime, wDp: Float, hDp: Float): RemoteViews =
-            when (state) {
-                is WidgetState.NoLessons -> RemoteViews(context.packageName, R.layout.widget_no_lessons).apply {
-                    setImageViewResource(R.id.bg, WidgetTheme.NO_LESSONS.background)
-                    setTextViewText(R.id.title, state.title)
-                    setTextViewText(R.id.subtitle, state.subtitle)
-                    setTextViewText(R.id.list, state.lessons.joinToString("\n"))
-                    WidgetScaler.applyNoLessons(context, this, wDp, hDp)
-                    setOnClickPendingIntent(R.id.root, openAppIntent(context))
-                }
+        /** Widget size in px as the launcher reports it (portrait: min width × max height). */
+        private fun sizePx(context: Context, manager: AppWidgetManager, id: Int): Pair<Int, Int> {
+            val o = manager.getAppWidgetOptions(id)
+            val portrait = context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+            var wDp = o.getInt(if (portrait) AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
+            var hDp = o.getInt(if (portrait) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+            if (wDp <= 0 || hDp <= 0) { wDp = 316; hDp = 178 }
+            val d = context.resources.displayMetrics.density
+            return (wDp * d).toInt() to (hDp * d).toInt()
+        }
 
-                is WidgetState.Countdown -> RemoteViews(context.packageName, R.layout.widget_lesson).apply {
-                    setImageViewResource(R.id.bg, state.theme.background)
-                    setTextViewText(R.id.title, state.title)
-                    setTextViewText(R.id.next, state.next)
-                    setTextViewText(R.id.teacher, state.teacher)
-                    setTextViewText(R.id.schedule, scheduleText(state.schedule))
-                    WidgetScaler.applyLesson(context, this, wDp, hDp, state.title)
+        private fun build(context: Context, manager: AppWidgetManager, id: Int, state: WidgetState, now: LocalDateTime): RemoteViews {
+            val (wPx, hPx) = sizePx(context, manager, id)
+            val k = WidgetRenderer.scaleFor(wPx, hPx)
+            val cardW = WidgetRenderer.FRAME_W * k
+            val cardH = WidgetRenderer.FRAME_H * k
+            val remaining = (state as? WidgetState.Countdown)?.let { Duration.between(now, it.endsAt) }
+            val useChrono = remaining != null && liveSeconds
 
-                    val left = Duration.between(now, state.endsAt)
-                    if (liveSeconds && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                        val base = SystemClock.elapsedRealtime() + left.toMillis()
-                        setViewVisibility(R.id.timer_live, View.VISIBLE)
-                        setViewVisibility(R.id.timer_text, View.GONE)
-                        setChronometer(R.id.timer_live, base, null, true)
-                        setChronometerCountDown(R.id.timer_live, true)
-                    } else {
-                        setViewVisibility(R.id.timer_live, View.GONE)
-                        setViewVisibility(R.id.timer_text, View.VISIBLE)
-                        setTextViewText(R.id.timer_text, formatMinutes(left))
-                    }
-                    setOnClickPendingIntent(R.id.root, openAppIntent(context))
+            return RemoteViews(context.packageName, R.layout.widget_card).apply {
+                val bg = when (state) {
+                    is WidgetState.Countdown -> state.theme.background
+                    is WidgetState.NoLessons -> WidgetTheme.NO_LESSONS.background
                 }
+                setImageViewResource(R.id.bg, bg)
+                val textBmp = WidgetRenderer.render(
+                    context, state, cardW.toInt(),
+                    timerText = if (remaining != null && !useChrono) formatMinutes(remaining!!) else null,
+                )
+                setImageViewBitmap(R.id.text, textBmp)
+
+                if (useChrono && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    // Card is centred inside the widget (fitCenter); put the timer at its Figma spot.
+                    val padL = ((wPx - cardW) / 2f + WidgetRenderer.TIMER_X * k).toInt()
+                    val padT = ((hPx - cardH) / 2f + WidgetRenderer.TIMER_Y * k).toInt()
+                    setViewPadding(R.id.timer_box, padL, padT, 0, 0)
+                    // "1:05:30" is wider than "24:59" — shrink it so it stays on the card
+                    val sizeK = if (remaining.toMinutes() >= 60) 0.66f else 0.92f
+                    setTextViewTextSize(R.id.timer_live, TypedValue.COMPLEX_UNIT_PX, WidgetRenderer.TIMER_SIZE * k * sizeK)
+                    setViewVisibility(R.id.timer_live, View.VISIBLE)
+                    setChronometer(R.id.timer_live, SystemClock.elapsedRealtime() + remaining!!.toMillis(), null, true)
+                    setChronometerCountDown(R.id.timer_live, true)
+                } else {
+                    setViewVisibility(R.id.timer_live, View.GONE)
+                }
+                setOnClickPendingIntent(R.id.root, openAppIntent(context))
             }
+        }
 
         /** "25хв" style (seconds rounded up to the minute). */
         fun formatMinutes(left: Duration): String {
@@ -140,22 +148,6 @@ class SchoolWidgetProvider : AppWidgetProvider() {
             val h = totalMin / 60
             val m = totalMin % 60
             return if (h > 0) "${h}год ${m}хв" else "${m}хв"
-        }
-
-        private fun scheduleText(lines: List<ScheduleLine>): CharSequence {
-            val sb = SpannableStringBuilder()
-            lines.forEachIndexed { i, line ->
-                if (i > 0) sb.append('\n')
-                val start = sb.length
-                sb.append(line.text)
-                if (line.current) {
-                    val end = sb.length
-                    sb.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    sb.setSpan(TypefaceSpan("sans-serif-black"), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    sb.setSpan(RelativeSizeSpan(1.5f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                }
-            }
-            return sb
         }
 
         private fun alarmManager(context: Context) =
