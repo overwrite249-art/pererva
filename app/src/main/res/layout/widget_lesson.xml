@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lesson / break widget. Built from Figma frames 24:2, 18:2, 4:266, 18:71, 5:2.
+     Design is 703×395 px; here 1 Figma px = 0.45dp → 316×178dp. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+        android:layout_width="316dp"
+        android:layout_height="178dp"
+        android:layout_gravity="center">
+
+        <!-- Gradient + Duo mascot exported from Figma (rounded corners baked in) -->
+        <ImageView
+            android:id="@+id/bg"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:src="@drawable/bg_lesson_25"
+            android:contentDescription="@null" />
+
+        <!-- "Урок" / "Перерва" — Kelly Slab 50 -->
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="97dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14.9dp"
+            android:layout_marginTop="13.5dp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="12dp"
+            android:autoSizeMaxTextSize="22.5dp"
+            android:fontFamily="@font/kelly_slab"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="Урок"
+            android:textColor="#000000"
+            android:textSize="22.5dp" />
+
+        <!-- "наступний:урок" — Inter ExtraLight 20 -->
+        <TextView
+            android:id="@+id/next"
+            android:layout_width="97dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14.9dp"
+            android:layout_marginTop="41dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-light"
+            android:maxLines="1"
+            android:text="наступний:урок"
+            android:textColor="#000000"
+            android:textSize="9dp" />
+
+        <!-- "ім’я вчителя" — Inter ExtraLight 20 (right-aligned) -->
+        <TextView
+            android:id="@+id/teacher"
+            android:layout_width="135dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|top"
+            android:layout_marginTop="16.7dp"
+            android:layout_marginEnd="18.5dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-light"
+            android:gravity="end"
+            android:maxLines="1"
+            android:text="ім’я вчителя"
+            android:textColor="#000000"
+            android:textSize="9dp" />
+
+        <!-- "25хв 0с" — Inter SemiBold 100. Live count-down (mm:ss) -->
+        <Chronometer
+            android:id="@+id/timer_live"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="114.3dp"
+            android:layout_marginTop="27.5dp"
+            android:countDown="true"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:textColor="#000000"
+            android:textSize="45dp"
+            android:textStyle="bold" />
+
+        <!-- Same spot, text version ("25хв 0с") used when timerStyle = MINUTES_TEXT -->
+        <TextView
+            android:id="@+id/timer_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="114.3dp"
+            android:layout_marginTop="27.5dp"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="25хв 0с"
+            android:textColor="#000000"
+            android:textSize="45dp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <!-- Bell schedule — Inter Regular 20, current line Inter Black 30 (spans set in code) -->
+        <TextView
+            android:id="@+id/schedule"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="19.4dp"
+            android:layout_marginTop="97.7dp"
+            android:fontFamily="sans-serif"
+            android:includeFontPadding="false"
+            android:lineSpacingMultiplier="1.0"
+            android:text="8:00 - 9:01\n9:05 - 10:01\n10:00 - 11:01\n11:05 - 13:01\n12:00 - 14:01"
+            android:textColor="#000000"
+            android:textSize="9dp" />
+    </FrameLayout>
+</FrameLayout>

@@ -1,0 +1,93 @@
+package ua.pererva.ui.theme
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import ua.pererva.R
+
+/** Neutral "paper and ink" base. The colour comes from the widget art palette below. */
+object Ink {
+    val paper = Color(0xFFF7F4EE)
+    val card = Color(0xFFFFFFFF)
+    val ink = Color(0xFF15151A)
+    val soft = Color(0xFF6B6A73)
+    val faint = Color(0xFFA9A6AE)
+    val line = Color(0xFFE7E2D8)
+    val chip = Color(0xFFEFEAE1)
+    val danger = Color(0xFFD7263D)
+}
+
+/** Gradients sampled from the widget backgrounds (top → bottom). */
+@Immutable
+data class Duo(val top: Color, val bottom: Color, val onColor: Color)
+
+object Palette {
+    val crimson = Duo(Color(0xFFA1143D), Color(0xFFDC1F59), Color.White)    // > 30 min left
+    val sky = Duo(Color(0xFF20BDDD), Color(0xFF97F2F9), Ink.ink)             // 20–30 min
+    val mint = Duo(Color(0xFF64D5B9), Color(0xFFECF1A1), Ink.ink)            // 10–20 min
+    val lemon = Duo(Color(0xFFFFD536), Color(0xFFFFF693), Ink.ink)           // < 10 min
+    val sun = Duo(Color(0xFFFFCE03), Color(0xFFFFE530), Ink.ink)             // break
+    val lime = Duo(Color(0xFF07FEC3), Color(0xFF81E526), Ink.ink)            // no lessons
+
+    val duoGreen = Color(0xFF58CC02)
+    val orange = Color(0xFFFF9600)
+    val pink = Color(0xFFFF8FB1)
+}
+
+val Kelly = FontFamily(Font(R.font.kelly_slab))
+val Inter = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold),
+    Font(R.font.inter_extrabold, FontWeight.ExtraBold),
+    Font(R.font.inter_black, FontWeight.Black),
+)
+
+private val typography = Typography(
+    displayLarge = TextStyle(fontFamily = Kelly, fontSize = 52.sp, lineHeight = 56.sp),
+    headlineLarge = TextStyle(fontFamily = Kelly, fontSize = 34.sp, lineHeight = 38.sp),
+    headlineMedium = TextStyle(fontFamily = Kelly, fontSize = 28.sp, lineHeight = 32.sp),
+    titleLarge = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.01).em),
+    titleMedium = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),
+    titleSmall = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
+    bodyLarge = TextStyle(fontFamily = Inter, fontSize = 16.sp, lineHeight = 24.sp),
+    bodyMedium = TextStyle(fontFamily = Inter, fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 16.sp),
+    labelLarge = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp),
+    labelMedium = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
+    labelSmall = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.08.em),
+)
+
+private val colors = lightColorScheme(
+    primary = Ink.ink,
+    onPrimary = Color.White,
+    secondary = Palette.duoGreen,
+    background = Ink.paper,
+    onBackground = Ink.ink,
+    surface = Ink.card,
+    onSurface = Ink.ink,
+    surfaceVariant = Ink.chip,
+    onSurfaceVariant = Ink.soft,
+    surfaceContainerLow = Ink.card,
+    surfaceContainer = Ink.card,
+    surfaceContainerHigh = Ink.card,
+    surfaceContainerHighest = Ink.chip,
+    outline = Ink.line,
+    outlineVariant = Ink.line,
+    error = Ink.danger,
+)
+
+@Composable
+fun PerervaTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = colors, typography = typography, content = content)
+}
