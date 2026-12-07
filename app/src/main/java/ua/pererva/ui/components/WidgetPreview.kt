@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import ua.pererva.ui.theme.Inter
 import ua.pererva.ui.theme.Kelly
+import ua.pererva.widget.WidgetRenderer
 import ua.pererva.widget.WidgetState
 
 /**
@@ -66,11 +68,17 @@ fun WidgetPreview(state: WidgetState, timer: String, modifier: Modifier = Modifi
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(
-                    timer, Modifier.offset(px(254f), px(52f)),
-                    style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = sp(100f), color = black),
-                    maxLines = 1,
-                )
+                // Centred on the same spot as the real widget's timer (WidgetRenderer.TIMER_CX/CY).
+                Box(
+                    Modifier.offset(px(WidgetRenderer.TIMER_CX - 200f), px(WidgetRenderer.TIMER_CY - 70f)).width(px(400f)).height(px(140f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        timer,
+                        style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = sp(100f), color = black, textAlign = TextAlign.Center),
+                        maxLines = 1, softWrap = false,
+                    )
+                }
                 Column(Modifier.offset(px(43f), px(212f))) {
                     state.schedule.forEach { line ->
                         Text(

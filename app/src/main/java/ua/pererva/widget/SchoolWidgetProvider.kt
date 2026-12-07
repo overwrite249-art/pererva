@@ -8,8 +8,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -39,7 +42,8 @@ class SchoolWidgetProvider : AppWidgetProvider() {
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_DATE_CHANGED,
             Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED -> updateAll(context)
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            ACTION_EXACT_ALARM_PERMISSION_CHANGED -> updateAll(context)
         }
     }
 
@@ -53,6 +57,13 @@ class SchoolWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_REFRESH = "ua.pererva.ACTION_REFRESH"
+
+        /** AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED (API 31) — re-arm once granted. */
+        private const val ACTION_EXACT_ALARM_PERMISSION_CHANGED =
+            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
+
+        /** Small margin so the redraw always lands *after* the bell, never a hair before it. */
+        private const val ALARM_SLACK_MS = 500L
 
         /** Chronometer count-down needs API 24; older phones get "25хв" text refreshed every minute. */
         private val liveSeconds get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
@@ -125,12 +136,21 @@ class SchoolWidgetProvider : AppWidgetProvider() {
                 setImageViewBitmap(R.id.text, textBmp)
 
                 if (useChrono && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    // Card is centred inside the widget (fitCenter); put the timer at its Figma spot.
-                    val padL = ((wPx - cardW) / 2f + WidgetRenderer.TIMER_X * k).toInt()
-                    val padT = ((hPx - cardH) / 2f + WidgetRenderer.TIMER_Y * k).toInt()
-                    setViewPadding(R.id.timer_box, padL, padT, 0, 0)
-                    // "1:05:30" is wider than "24:59" — shrink it so it stays on the card
-                    val sizeK = if (remaining.toMinutes() >= 60) 0.66f else 0.92f
+                    // Card is centred inside the widget (fitCenter). Pad timer_box so that its
+                    // content area is symmetric around the timer's Figma centre; the Chronometer is
+                    // gravity=center inside it, so it stays centred whatever its width ("9:59",
+                    // "24:59", "1:05:30") — before, it was pinned by its left edge and drifted right.
+                    val cx = (wPx - cardW) / 2f + WidgetRenderer.TIMER_CX * k
+                    val cy = (hPx - cardH) / 2f + WidgetRenderer.TIMER_CY * k
+                    val halfW = minOf(cx, wPx - cx)
+                    val halfH = minOf(cy, hPx - cy)
+                    setViewPadding(
+                        R.id.timer_box,
+                        (cx - halfW).toInt(), (cy - halfH).toInt(),
+                        (wPx - cx - halfW).toInt(), (hPx - cy - halfH).toInt(),
+                    )
+                    // "1:05:30" is wider than "24:59" — shrink it so it stays clear of the title
+                    val sizeK = if (remaining.toMinutes() >= 60) 0.6f else 0.92f
                     setTextViewTextSize(R.id.timer_live, TypedValue.COMPLEX_UNIT_PX, WidgetRenderer.TIMER_SIZE * k * sizeK)
                     setViewVisibility(R.id.timer_live, View.VISIBLE)
                     setChronometer(R.id.timer_live, SystemClock.elapsedRealtime() + remaining!!.toMillis(), null, true)
@@ -167,16 +187,63 @@ class SchoolWidgetProvider : AppWidgetProvider() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        /**
+         * Arms the next redraw. This is what keeps the widget in sync with the bells: the Chronometer
+         * only counts down, it can't switch break → lesson by itself, so if this alarm is late the
+         * widget shows a stale card with a negative timer ("-02:27") until something else redraws it.
+         *
+         * - RTC_WAKEUP (was RTC): a non-wakeup alarm is held back while the phone sleeps and is
+         *   delivered only after the screen is already on — exactly when you look at the widget.
+         * - exact + allow-while-idle, so Doze doesn't batch it to "some time later".
+         */
         private fun scheduleRefresh(context: Context, at: LocalDateTime) {
             val am = alarmManager(context)
-            val whenMs = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            val whenMs = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() + ALARM_SLACK_MS
             val pi = refreshIntent(context)
-            val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+            am.cancel(pi)
             try {
-                if (canExact) am.setExactAndAllowWhileIdle(AlarmManager.RTC, whenMs, pi)
-                else am.setAndAllowWhileIdle(AlarmManager.RTC, whenMs, pi)
+                if (canScheduleExact(context)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMs, pi)
+                else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMs, pi)
             } catch (_: SecurityException) {
-                am.set(AlarmManager.RTC, whenMs, pi)
+                am.set(AlarmManager.RTC_WAKEUP, whenMs, pi)
+            }
+        }
+
+        private fun canScheduleExact(context: Context): Boolean =
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager(context).canScheduleExactAlarms()
+
+        private fun isIgnoringBatteryOptimizations(context: Context): Boolean = runCatching {
+            (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
+                .isIgnoringBatteryOptimizations(context.packageName)
+        }.getOrDefault(true)
+
+        /**
+         * True when Android may delay or drop the bell-time redraw: no exact-alarm access, or the app is
+         * battery-optimised (app-standby buckets throttle its alarms, and many OEM skins — Xiaomi,
+         * Samsung, Huawei… — silently skip them). That is what made the widget drift until the app
+         * was opened again.
+         */
+        fun needsBackgroundAccess(context: Context): Boolean =
+            !canScheduleExact(context) || !isIgnoringBatteryOptimizations(context)
+
+        /** Opens the system screen that fixes [needsBackgroundAccess]. */
+        fun requestBackgroundAccess(context: Context) {
+            val pkg = Uri.parse("package:" + context.packageName)
+            val candidates = buildList {
+                if (!canScheduleExact(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    add(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg))
+                }
+                if (!isIgnoringBatteryOptimizations(context)) {
+                    add(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg))
+                    add(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                }
+                add(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg))
+            }
+            for (intent in candidates) {
+                val ok = runCatching {
+                    context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }.isSuccess
+                if (ok) return
             }
         }
     }

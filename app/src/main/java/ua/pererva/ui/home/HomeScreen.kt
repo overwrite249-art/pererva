@@ -369,30 +369,53 @@ private fun NowTab(
     }
 
     var widgets by remember { mutableIntStateOf(SchoolWidgetProvider.widgetCount(context)) }
+    var needsBackground by remember { mutableStateOf(SchoolWidgetProvider.needsBackgroundAccess(context)) }
     LifecycleResumeEffect(Unit) {
         widgets = SchoolWidgetProvider.widgetCount(context)
+        needsBackground = SchoolWidgetProvider.needsBackgroundAccess(context)
         onPauseOrDispose { }
     }
     if (widgets == 0 && SchoolWidgetProvider.isPinSupported(context) && status != SchoolStatus.Empty) {
         Spacer(Modifier.height(22.dp))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(Ink.card)
-                .border(1.dp, Ink.line, RoundedCornerShape(24.dp))
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("Таймер на головному екрані", style = MaterialTheme.typography.titleSmall)
-                Text("Додай віджет — і дивись, скільки до дзвінка, не відкриваючи застосунок.", style = MaterialTheme.typography.bodySmall, color = Ink.soft)
-            }
-            Spacer(Modifier.width(12.dp))
-            Box(
-                Modifier.bouncyClick { SchoolWidgetProvider.requestPin(context) }.clip(RoundedCornerShape(14.dp)).background(Ink.ink).padding(horizontal = 14.dp, vertical = 10.dp),
-            ) { Text("Додати", style = MaterialTheme.typography.labelLarge, color = Color.White) }
+        HintCard(
+            title = "Таймер на головному екрані",
+            text = "Додай віджет — і дивись, скільки до дзвінка, не відкриваючи застосунок.",
+            button = "Додати",
+            onClick = { SchoolWidgetProvider.requestPin(context) },
+        )
+    }
+    // Without this Android may postpone the bell-time redraw, and the widget keeps showing the
+    // old card (with a negative timer) until the app is opened again.
+    if (widgets > 0 && needsBackground) {
+        Spacer(Modifier.height(22.dp))
+        HintCard(
+            title = "Щоб віджет не відставав",
+            text = "Дозволь «Перерві» працювати у фоні без обмежень батареї — тоді віджет перемикається точно на дзвінок.",
+            button = "Дозволити",
+            onClick = { SchoolWidgetProvider.requestBackgroundAccess(context) },
+        )
+    }
+}
+
+@Composable
+private fun HintCard(title: String, text: String, button: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(Ink.card)
+            .border(1.dp, Ink.line, RoundedCornerShape(24.dp))
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(text, style = MaterialTheme.typography.bodySmall, color = Ink.soft)
         }
+        Spacer(Modifier.width(12.dp))
+        Box(
+            Modifier.bouncyClick(onClick = onClick).clip(RoundedCornerShape(14.dp)).background(Ink.ink).padding(horizontal = 14.dp, vertical = 10.dp),
+        ) { Text(button, style = MaterialTheme.typography.labelLarge, color = Color.White) }
     }
 }
 

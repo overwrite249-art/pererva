@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.text.TextPaint
 import androidx.core.content.res.ResourcesCompat
@@ -23,10 +24,16 @@ object WidgetRenderer {
     const val FRAME_W = 703f
     const val FRAME_H = 395f
 
-    /** Where the live timer sits in the Figma frame. */
-    const val TIMER_X = 254f
-    const val TIMER_Y = 58f
+    /**
+     * Centre of the timer in the Figma frame. The timer is anchored by its centre (not its left
+     * edge), so "9:59", "24:59" and "1:05:30" all stay centred on the card instead of drifting right.
+     */
+    const val TIMER_CX = FRAME_W / 2f
+    const val TIMER_CY = 112f
     const val TIMER_SIZE = 100f
+
+    /** The timer must not run into the lesson-title column (x 33…248) on the left. */
+    const val TIMER_MAX_W = 2f * (TIMER_CX - 250f)
 
     private var kelly: Typeface? = null
     private var inter: Typeface? = null
@@ -66,7 +73,7 @@ object WidgetRenderer {
                     text(c, line.text, if (line.current) interBlack!! else inter!!, size, 43f, y, 200f)
                     y += if (line.current) 34f else 24f
                 }
-                if (timerText != null) fitText(c, timerText, interBlack!!, TIMER_SIZE, 50f, TIMER_X, TIMER_Y, FRAME_W - TIMER_X - 30f)
+                if (timerText != null) centeredText(c, timerText, interBlack!!, TIMER_SIZE, 40f, TIMER_CX, TIMER_CY, TIMER_MAX_W)
             }
             is WidgetState.NoLessons -> {
                 fitText(c, state.title, kelly!!, 50f, 30f, 33f, 26f, 380f)
@@ -129,6 +136,21 @@ object WidgetRenderer {
         while (two > 20f && maxOf(p.measureText(l1), p.measureText(l2)) > maxW) { two -= 1f; p.textSize = two }
         text(c, l1, tf, two, x, top - 2f, maxW)
         text(c, l2, tf, two, x, top - 2f + two * 1.08f, maxW)
+    }
+
+    /** One line centred on ([cx], [cy]) — glyph bounds, not font metrics, so digits look truly centred. */
+    private fun centeredText(c: Canvas, s: String, tf: Typeface, size: Float, minSize: Float, cx: Float, cy: Float, maxW: Float) {
+        if (s.isBlank()) return
+        var sz = size
+        val p = paint(tf, sz)
+        while (sz > minSize && p.measureText(s) > maxW) {
+            sz -= 1f
+            p.textSize = sz
+        }
+        val t = ellipsize(s, p, maxW)
+        val b = Rect()
+        p.getTextBounds(t, 0, t.length, b)
+        c.drawText(t, cx - p.measureText(t) / 2f, cy - (b.top + b.bottom) / 2f, p)
     }
 
     /** Like [text] but shrinks the font (down to [minSize]) before ellipsizing — autoSize for long lesson names. */
