@@ -3,7 +3,9 @@
      Both images are 703:395 (the Figma frame) and fitCenter, so they always line up:
        bg   – the Figma art (gradient + mascot, rounded corners baked in)
        text – an alpha-only bitmap with all the text, drawn in code with Kelly Slab + Inter
-     The live seconds are a Chronometer placed over the art by padding computed in code. -->
+     The live seconds are a Chronometer centred on its Figma spot: timer_box gets padding (computed
+     in code) that makes its content area symmetric around that spot, and the Chronometer is
+     gravity=center inside it, so the timer stays centred whatever its width. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
@@ -33,7 +35,8 @@
             android:id="@+id/timer_live"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="top|start"
+            android:layout_gravity="center"
+            android:gravity="center"
             android:countDown="true"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"

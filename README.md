@@ -77,7 +77,8 @@ The card colour follows the widget's design: crimson when more than 30 minutes a
 This is the Android widget from `school-widgets.zip` (the Figma "Phone widget" designs). It reads the timetable you set up in the app. The art is shown with `fitCenter`, and all text is drawn by `WidgetRenderer` into an alpha-only bitmap at the same 703:395 ratio, so the widget scales to any size and keeps its fonts. The live seconds are a `Chronometer` placed over the art.
 - It has 6 designs: Перерва (break), Немає уроків (no lessons), and lesson >30 / 20–30 / 10–20 / <10 min.
 - The seconds tick live through Android's `Chronometer` (API 24+), so it uses no extra battery. On Android 6 it shows minutes and refreshes once a minute.
-- It redraws exactly at bell times and at 30, 20 and 10 minutes before the end. It uses exact alarms (`USE_EXACT_ALARM` on 13+), and also refreshes after reboot, time changes and app updates.
+- It redraws exactly at bell times and at 30, 20 and 10 minutes before the end. It uses exact wake-up alarms (`USE_EXACT_ALARM` on 13+), and also refreshes after reboot, time changes and app updates. If the app is battery-optimised (which lets Android / OEM battery savers delay those alarms), the home screen shows a one-tap **«Дозволити»** card to lift the restriction.
+- The live timer is anchored by its centre, so it stays centred on the card whatever its width (`9:59`, `24:59`, `1:05:30`).
 - Tap it to open the app.
 
 ## How the nz.ua import works
