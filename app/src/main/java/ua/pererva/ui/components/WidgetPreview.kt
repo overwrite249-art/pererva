@@ -68,9 +68,11 @@ fun WidgetPreview(state: WidgetState, timer: String, modifier: Modifier = Modifi
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                // Centred on the same spot as the real widget's timer (WidgetRenderer.TIMER_CX/CY).
+                // Same spot as the real widget's timer: on top of the owl's head (WidgetRenderer.timerCx/Cy).
+                val timerCx = WidgetRenderer.timerCx(state.theme)
+                val timerCy = WidgetRenderer.timerCy(state.theme, WidgetRenderer.TIMER_SIZE)
                 Box(
-                    Modifier.offset(px(WidgetRenderer.TIMER_CX - 200f), px(WidgetRenderer.TIMER_CY - 70f)).width(px(400f)).height(px(140f)),
+                    Modifier.offset(px(timerCx - 200f), px(timerCy - 70f)).width(px(400f)).height(px(140f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

@@ -8,14 +8,19 @@ import ua.pererva.data.Timetable
 import java.time.Duration
 import java.time.LocalDateTime
 
-/** The 6 designs of the widget (Figma "Phone widget" frames). */
-enum class WidgetTheme(val background: Int) {
-    BREAK(R.drawable.bg_break),             // "Перерва"
-    NO_LESSONS(R.drawable.bg_no_lessons),   // "Немає уроків"
-    LESSON_42(R.drawable.bg_lesson_42),     // > 30 min left
-    LESSON_25(R.drawable.bg_lesson_25),     // 20–30 min left
-    LESSON_15(R.drawable.bg_lesson_15),     // 10–20 min left
-    LESSON_5(R.drawable.bg_lesson_5),       // < 10 min left
+/**
+ * The 6 designs of the widget (Figma "Phone widget" frames).
+ *
+ * [owlCx] / [owlTop] = where the mascot's head is in that art, in Figma px (703×395 frame),
+ * measured from the PNGs. The timer sits right on top of the owl's head (see WidgetRenderer).
+ */
+enum class WidgetTheme(val background: Int, val owlCx: Float, val owlTop: Float) {
+    BREAK(R.drawable.bg_break, 420f, 192f),             // "Перерва"
+    NO_LESSONS(R.drawable.bg_no_lessons, 502f, 40f),    // "Немає уроків" (no timer)
+    LESSON_42(R.drawable.bg_lesson_42, 445f, 149f),     // > 30 min left
+    LESSON_25(R.drawable.bg_lesson_25, 490f, 195f),     // 20–30 min left
+    LESSON_15(R.drawable.bg_lesson_15, 455f, 195f),     // 10–20 min left
+    LESSON_5(R.drawable.bg_lesson_5, 430f, 197f),       // < 10 min left
 }
 
 data class ScheduleLine(val text: String, val current: Boolean)

@@ -40,8 +40,8 @@ class WidgetRenderLocalTest {
         c.drawBitmap(txt, null, dst, Paint(Paint.FILTER_BITMAP_FLAG).apply { color = Color.BLACK })
         if (state is WidgetState.Countdown) {
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = WidgetRenderer.TIMER_SIZE * k * 0.92f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD) }
-            val cx = (w - cw) / 2 + WidgetRenderer.TIMER_CX * k
-            val cy = (h - ch) / 2 + WidgetRenderer.TIMER_CY * k
+            val cx = (w - cw) / 2 + WidgetRenderer.timerCx(state.theme) * k
+            val cy = (h - ch) / 2 + WidgetRenderer.timerCy(state.theme, WidgetRenderer.TIMER_SIZE * 0.92f) * k
             val b = Rect().also { p.getTextBounds("24:59", 0, 5, it) }
             c.drawText("24:59", cx - p.measureText("24:59") / 2, cy - (b.top + b.bottom) / 2f, p)
         }

@@ -136,12 +136,15 @@ class SchoolWidgetProvider : AppWidgetProvider() {
                 setImageViewBitmap(R.id.text, textBmp)
 
                 if (useChrono && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    val theme = (state as WidgetState.Countdown).theme
+                    // "1:05:30" is wider than "24:59" — shrink it so it stays clear of the title
+                    val sizeK = if (remaining.toMinutes() >= 60) 0.6f else 0.92f
                     // Card is centred inside the widget (fitCenter). Pad timer_box so that its
-                    // content area is symmetric around the timer's Figma centre; the Chronometer is
-                    // gravity=center inside it, so it stays centred whatever its width ("9:59",
-                    // "24:59", "1:05:30") — before, it was pinned by its left edge and drifted right.
-                    val cx = (wPx - cardW) / 2f + WidgetRenderer.TIMER_CX * k
-                    val cy = (hPx - cardH) / 2f + WidgetRenderer.TIMER_CY * k
+                    // content area is symmetric around the timer's spot — on top of the owl's head;
+                    // the Chronometer is gravity=center inside it, so it stays centred over the owl
+                    // whatever its width ("9:59", "24:59", "1:05:30").
+                    val cx = (wPx - cardW) / 2f + WidgetRenderer.timerCx(theme) * k
+                    val cy = (hPx - cardH) / 2f + WidgetRenderer.timerCy(theme, WidgetRenderer.TIMER_SIZE * sizeK) * k
                     val halfW = minOf(cx, wPx - cx)
                     val halfH = minOf(cy, hPx - cy)
                     setViewPadding(
@@ -149,8 +152,6 @@ class SchoolWidgetProvider : AppWidgetProvider() {
                         (cx - halfW).toInt(), (cy - halfH).toInt(),
                         (wPx - cx - halfW).toInt(), (hPx - cy - halfH).toInt(),
                     )
-                    // "1:05:30" is wider than "24:59" — shrink it so it stays clear of the title
-                    val sizeK = if (remaining.toMinutes() >= 60) 0.6f else 0.92f
                     setTextViewTextSize(R.id.timer_live, TypedValue.COMPLEX_UNIT_PX, WidgetRenderer.TIMER_SIZE * k * sizeK)
                     setViewVisibility(R.id.timer_live, View.VISIBLE)
                     setChronometer(R.id.timer_live, SystemClock.elapsedRealtime() + remaining!!.toMillis(), null, true)

@@ -25,15 +25,32 @@ object WidgetRenderer {
     const val FRAME_H = 395f
 
     /**
-     * Centre of the timer in the Figma frame. The timer is anchored by its centre (not its left
-     * edge), so "9:59", "24:59" and "1:05:30" all stay centred on the card instead of drifting right.
+     * The timer sits on top of the owl: horizontally centred on the owl's head and with the
+     * bottom of the digits [TIMER_GAP] px above the head ([WidgetTheme.owlCx] / [WidgetTheme.owlTop]).
+     * It's anchored by its centre (not its left edge), so "9:59", "24:59" and "1:05:30" all stay
+     * centred over the owl instead of drifting right.
      */
-    const val TIMER_CX = FRAME_W / 2f
-    const val TIMER_CY = 112f
     const val TIMER_SIZE = 100f
+    const val TIMER_GAP = 8f
 
-    /** The timer must not run into the lesson-title column (x 33…248) on the left. */
-    const val TIMER_MAX_W = 2f * (TIMER_CX - 250f)
+    /** Height of the digits as a fraction of the font size (Inter / Roboto ≈ 0.71–0.73). */
+    const val TIMER_CAP = 0.72f
+
+    /** Left edge of the free area: the lesson-title column is x 33…248. */
+    private const val TIMER_MIN_X = 250f
+    private const val TIMER_RIGHT_MARGIN = 20f
+
+    /** Horizontal centre of the timer for [theme]. */
+    fun timerCx(theme: WidgetTheme): Float = theme.owlCx
+
+    /** Baseline (bottom of the digits) of the timer for [theme]: just above the owl's head. */
+    fun timerBottom(theme: WidgetTheme): Float = theme.owlTop - TIMER_GAP
+
+    /** Vertical centre of a timer drawn at [sizePx] for [theme], so its bottom touches [timerBottom]. */
+    fun timerCy(theme: WidgetTheme, sizePx: Float = TIMER_SIZE): Float = timerBottom(theme) - TIMER_CAP * sizePx / 2f
+
+    /** Widest the timer may get, centred on [cx], without running into the title or the card edge. */
+    fun timerMaxW(cx: Float): Float = 2f * minOf(cx - TIMER_MIN_X, FRAME_W - TIMER_RIGHT_MARGIN - cx)
 
     private var kelly: Typeface? = null
     private var inter: Typeface? = null
@@ -73,7 +90,10 @@ object WidgetRenderer {
                     text(c, line.text, if (line.current) interBlack!! else inter!!, size, 43f, y, 200f)
                     y += if (line.current) 34f else 24f
                 }
-                if (timerText != null) centeredText(c, timerText, interBlack!!, TIMER_SIZE, 40f, TIMER_CX, TIMER_CY, TIMER_MAX_W)
+                if (timerText != null) {
+                    val cx = timerCx(state.theme)
+                    owlTopText(c, timerText, interBlack!!, TIMER_SIZE, 40f, cx, timerBottom(state.theme), timerMaxW(cx))
+                }
             }
             is WidgetState.NoLessons -> {
                 fitText(c, state.title, kelly!!, 50f, 30f, 33f, 26f, 380f)
@@ -138,8 +158,11 @@ object WidgetRenderer {
         text(c, l2, tf, two, x, top - 2f + two * 1.08f, maxW)
     }
 
-    /** One line centred on ([cx], [cy]) — glyph bounds, not font metrics, so digits look truly centred. */
-    private fun centeredText(c: Canvas, s: String, tf: Typeface, size: Float, minSize: Float, cx: Float, cy: Float, maxW: Float) {
+    /**
+     * One line centred horizontally on [cx] whose glyph bottom sits on [bottom] (the top of the owl).
+     * Uses glyph bounds, not font metrics, so a shrunk timer still rests right on the owl's head.
+     */
+    private fun owlTopText(c: Canvas, s: String, tf: Typeface, size: Float, minSize: Float, cx: Float, bottom: Float, maxW: Float) {
         if (s.isBlank()) return
         var sz = size
         val p = paint(tf, sz)
@@ -150,7 +173,7 @@ object WidgetRenderer {
         val t = ellipsize(s, p, maxW)
         val b = Rect()
         p.getTextBounds(t, 0, t.length, b)
-        c.drawText(t, cx - p.measureText(t) / 2f, cy - (b.top + b.bottom) / 2f, p)
+        c.drawText(t, cx - p.measureText(t) / 2f, bottom - b.bottom, p)
     }
 
     /** Like [text] but shrinks the font (down to [minSize]) before ellipsizing — autoSize for long lesson names. */
