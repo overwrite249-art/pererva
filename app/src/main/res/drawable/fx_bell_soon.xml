@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- bell, 10-20 min left: rings every 1.2 s -->
+<animation-list xmlns:android="http://schemas.android.com/apk/res/android" android:oneshot="false">
+    <item android:drawable="@drawable/fx_bell_a0_w0" android:duration="1100"/>
+    <item android:drawable="@drawable/fx_bell_a14_w50" android:duration="45"/>
+    <item android:drawable="@drawable/fx_bell_am12_w20" android:duration="45"/>
+    <item android:drawable="@drawable/fx_bell_a10_w50" android:duration="45"/>
+    <item android:drawable="@drawable/fx_bell_am8_w20" android:duration="45"/>
+    <item android:drawable="@drawable/fx_bell_a6_w50" android:duration="45"/>
+    <item android:drawable="@drawable/fx_bell_am4_w20" android:duration="45"/>
+    <item android:drawable="@drawable/fx_bell_a2_w50" android:duration="45"/>
+    <item android:drawable="@drawable/fx_bell_a0_w20" android:duration="45"/>
+</animation-list>

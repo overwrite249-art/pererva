@@ -26,6 +26,95 @@
         android:scaleType="fitCenter"
         android:contentDescription="@null" />
 
+    <!-- Animated layers. RemoteViews can't run animations, but an indeterminate ProgressBar plays its
+         animation-list by itself, on every launcher, with no app code running (no battery cost).
+         fx_card: sparkles in card coordinates (padding = the fitCenter letterbox).
+         fx_bell: a square next to the timer (padding computed in code); the bell rings faster as the
+         bell gets closer, so the animation itself tells you how much is left. -->
+    <FrameLayout
+        android:id="@+id/fx_card"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <ProgressBar
+            android:id="@+id/fx_break"
+            style="@android:style/Widget.ProgressBar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminateOnly="true"
+            android:indeterminateDrawable="@drawable/fx_break"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:maxWidth="4000dp"
+            android:maxHeight="4000dp"
+            android:visibility="gone" />
+        <ProgressBar
+            android:id="@+id/fx_free"
+            style="@android:style/Widget.ProgressBar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminateOnly="true"
+            android:indeterminateDrawable="@drawable/fx_free"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:maxWidth="4000dp"
+            android:maxHeight="4000dp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/fx_bell"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <ProgressBar
+            android:id="@+id/fx_bell_calm"
+            style="@android:style/Widget.ProgressBar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminateOnly="true"
+            android:indeterminateDrawable="@drawable/fx_bell_calm"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:maxWidth="4000dp"
+            android:maxHeight="4000dp"
+            android:visibility="gone" />
+        <ProgressBar
+            android:id="@+id/fx_bell_easy"
+            style="@android:style/Widget.ProgressBar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminateOnly="true"
+            android:indeterminateDrawable="@drawable/fx_bell_easy"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:maxWidth="4000dp"
+            android:maxHeight="4000dp"
+            android:visibility="gone" />
+        <ProgressBar
+            android:id="@+id/fx_bell_soon"
+            style="@android:style/Widget.ProgressBar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminateOnly="true"
+            android:indeterminateDrawable="@drawable/fx_bell_soon"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:maxWidth="4000dp"
+            android:maxHeight="4000dp"
+            android:visibility="gone" />
+        <ProgressBar
+            android:id="@+id/fx_bell_now"
+            style="@android:style/Widget.ProgressBar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminateOnly="true"
+            android:indeterminateDrawable="@drawable/fx_bell_now"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:maxWidth="4000dp"
+            android:maxHeight="4000dp"
+            android:visibility="gone" />
+    </FrameLayout>
+
     <FrameLayout
         android:id="@+id/timer_box"
         android:layout_width="match_parent"

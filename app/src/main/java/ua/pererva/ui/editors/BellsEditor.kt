@@ -154,7 +154,7 @@ private fun BellRow(number: Int, bell: Bell, modifier: Modifier, onStart: () -> 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(34.dp).clip(CircleShape).background(Ink.ink), contentAlignment = Alignment.Center) {
-            Text("$number", style = MaterialTheme.typography.titleSmall, color = Color.White)
+            Text("$number", style = MaterialTheme.typography.titleSmall, color = Ink.onInk)
         }
         Spacer(Modifier.width(12.dp))
         TimeChip(bell.start, onStart)

@@ -92,8 +92,8 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: ImageVector? = null,
-    container: Color = Ink.ink,
-    content: Color = Color.White,
+    container: Color = Ink.accent,
+    content: Color = Ink.onInk,
 ) {
     val bg by animateColorAsState(if (enabled) container else Ink.faint.copy(alpha = 0.5f), label = "btn")
     Row(
@@ -164,7 +164,7 @@ fun DriftingBlobs(colors: List<Color>, modifier: Modifier = Modifier) {
         val w = size.width
         val h = size.height
         fun blob(c: Color, cx: Float, cy: Float, r: Float) = drawCircle(
-            Brush.radialGradient(listOf(c.copy(alpha = 0.55f), c.copy(alpha = 0f)), Offset(cx, cy), r),
+            Brush.radialGradient(listOf(c.copy(alpha = 0.16f), c.copy(alpha = 0f)), Offset(cx, cy), r),
             radius = r, center = Offset(cx, cy),
         )
         blob(c0, w * (0.15f + 0.10f * cos(t)), h * (0.12f + 0.05f * sin(t * 2)), w * 0.75f)

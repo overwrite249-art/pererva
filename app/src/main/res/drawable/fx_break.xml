@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- break: sparkles twinkle around the cool owl -->
+<animation-list xmlns:android="http://schemas.android.com/apk/res/android" android:oneshot="false">
+    <item android:drawable="@drawable/fx_break_f0" android:duration="110"/>
+    <item android:drawable="@drawable/fx_break_f1" android:duration="110"/>
+    <item android:drawable="@drawable/fx_break_f2" android:duration="110"/>
+    <item android:drawable="@drawable/fx_break_f3" android:duration="110"/>
+    <item android:drawable="@drawable/fx_break_f4" android:duration="110"/>
+    <item android:drawable="@drawable/fx_break_f5" android:duration="110"/>
+    <item android:drawable="@drawable/fx_break_f6" android:duration="110"/>
+    <item android:drawable="@drawable/fx_break_f7" android:duration="110"/>
+    <item android:drawable="@drawable/fx_break_f8" android:duration="110"/>
+    <item android:drawable="@drawable/fx_break_f9" android:duration="110"/>
+    <item android:drawable="@drawable/fx_break_f10" android:duration="110"/>
+    <item android:drawable="@drawable/fx_break_f11" android:duration="110"/>
+    <item android:drawable="@drawable/fx_break_f12" android:duration="110"/>
+    <item android:drawable="@drawable/fx_break_f13" android:duration="110"/>
+    <item android:drawable="@drawable/fx_break_f14" android:duration="110"/>
+    <item android:drawable="@drawable/fx_break_f15" android:duration="110"/>
+</animation-list>

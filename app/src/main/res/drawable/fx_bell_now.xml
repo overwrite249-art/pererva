@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- bell, < 10 min left: rings non-stop -->
+<animation-list xmlns:android="http://schemas.android.com/apk/res/android" android:oneshot="false">
+    <item android:drawable="@drawable/fx_bell_a18_w100" android:duration="35"/>
+    <item android:drawable="@drawable/fx_bell_am16_w40" android:duration="35"/>
+    <item android:drawable="@drawable/fx_bell_a13_w100" android:duration="35"/>
+    <item android:drawable="@drawable/fx_bell_am10_w40" android:duration="35"/>
+    <item android:drawable="@drawable/fx_bell_a8_w100" android:duration="35"/>
+    <item android:drawable="@drawable/fx_bell_am5_w40" android:duration="35"/>
+    <item android:drawable="@drawable/fx_bell_a3_w100" android:duration="35"/>
+    <item android:drawable="@drawable/fx_bell_a0_w40" android:duration="35"/>
+    <item android:drawable="@drawable/fx_bell_a15_w100" android:duration="35"/>
+    <item android:drawable="@drawable/fx_bell_am13_w40" android:duration="35"/>
+    <item android:drawable="@drawable/fx_bell_a11_w100" android:duration="35"/>
+    <item android:drawable="@drawable/fx_bell_am9_w40" android:duration="35"/>
+    <item android:drawable="@drawable/fx_bell_a7_w100" android:duration="35"/>
+    <item android:drawable="@drawable/fx_bell_am4_w40" android:duration="35"/>
+    <item android:drawable="@drawable/fx_bell_a2_w100" android:duration="35"/>
+    <item android:drawable="@drawable/fx_bell_a0_w40" android:duration="35"/>
+</animation-list>

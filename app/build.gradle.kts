@@ -15,12 +15,12 @@ android {
         applicationId = "ua.pererva"
         minSdk = 23          // Android 6.0+ (java.time via core library desugaring)
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.1.2"
+        versionCode = 6
+        versionName = "2.0.0"
     }
 
     // Release signing: put keystore.properties next to settings.gradle.kts (never commit it):
-    //   storeFile=/path/to/pererva-release.p12
+    //   storeFile=/path/to/pererva-release-2.p12
     //   storePassword=…
     //   keyAlias=pererva
     //   keyPassword=…

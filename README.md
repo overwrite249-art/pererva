@@ -13,12 +13,20 @@ An Android app with a home-screen widget that shows how long is left until the n
 
 ## Download
 
-- **APK:** [**pererva-1.1.0.apk**](https://github.com/overwrite249-art/pererva/releases/download/v1.1.0/pererva-1.1.0.apk), from [Releases → v1.1.0](https://github.com/overwrite249-art/pererva/releases/tag/v1.1.0). It is a release build (R8-minified) signed with the project key (see [Signing](#signing)). SHA-256: `02b5638285dc293ee77d07dfd250f50585747421168dada87dfffa764b96fa6c`
-- Every push to `main` also builds an APK through GitHub Actions (**Actions → Build APK → Artifacts**). Tags `v*` attach the APK to a GitHub Release.
+- **APK:** [**pererva-2.0.0.apk**](https://github.com/overwrite249-art/pererva/releases/download/v2.0.0/pererva.apk), from [Releases → v2.0.0](https://github.com/overwrite249-art/pererva/releases/tag/v2.0.0). Release build (R8-minified), signed with the new project key (see [Signing](#signing)).
+- Every push to `main` builds a release-signed APK through GitHub Actions (**Actions → Build APK → Artifacts**). Tags `v*` attach it to a GitHub Release.
+
+> **2.0.0 is signed with a new key.** Uninstall 1.x first (your timetable is kept only inside the app, so re-import the nz.ua PDF after installing).
 
 Requires **Android 6.0+ (API 23)** and targets Android 15 (API 35). Android 14 is supported.
 
 > If Android blocks the install: Settings → Apps → *your browser/file manager* → "Install unknown apps" → allow.
+
+## What's new in 2.0.0
+
+- **Dark theme everywhere.** The app is dark by default, with one accent colour: the bell yellow from the widget art (buttons, the "now" marker, the lesson progress bar).
+- **Animated widget.** A bell next to the timer rings, and how often it rings tells you how close the bell is: a lazy nudge every 4 s with more than 30 minutes left, every 2.5 s at 20–30, every 1.2 s at 10–20, and non-stop with sound waves in the last 10 minutes. On breaks sparkles twinkle around the cool owl; after school, stars trail the flying owl. The animations are `animation-list` drawables played by indeterminate `ProgressBar`s, so the launcher runs them by itself: no app code, no wake-ups, no extra battery.
+- **New signing key** and CI that signs releases with it (repo secrets `PERERVA_KEYSTORE_BASE64` / `PERERVA_KEYSTORE_PASSWORD`).
 
 ## What's in 1.1.0
 
@@ -33,7 +41,7 @@ Requires **Android 6.0+ (API 23)** and targets Android 15 (API 35). Android 14 i
 
 **1.0.1:** the nz.ua timetable is treated as the timetable for the whole year — it repeats every week. Week dates and one-off «(заміна)» marks are no longer imported (and are cleared from timetables imported with 1.0.0).
 
-### First-run setup (light theme, animated)
+### First-run setup (animated)
 1. **Welcome.** Two widget cards float in and bob. The title letters drop in one at a time on springs.
 2. **«Заповни розклад або скачай з Нових знань»** (fill in the timetable, or download it from nz.ua):
    - **Скачати з Нових знань** (download from nz.ua): pick the timetable PDF exported from nz.ua (any week works; the timetable repeats every week). A scanning animation plays while the PDF is read. Then you get a preview with animated counters (lessons / days / bells) and the whole week, cards appearing one after another.
@@ -134,18 +142,18 @@ You need JDK 17+ and the Android SDK (platform 35). You can also open the folder
 
 ## Signing
 
-Release APKs are signed with the project key **pererva-release.p12** (PKCS12, alias `pererva`, certificate SHA-256 `03:31:86:FD:2A:9B:B4:3D:33:4F:0C:ED:77:D9:65:9E:BE:77:D1:15:E0:09:08:C5:A2:FC:83:86:43:03:C4:4A`, valid until 2056). The keystore and its password are **not in this repo**: keep them safe. Without them you can't publish updates that install over the current app.
+From 2.0.0, release APKs are signed with **pererva-release-2.p12** (PKCS12, alias `pererva`, RSA 4096, `CN=Pererva, O=overwrite249-art, C=UA`, certificate SHA-256 `DE:63:F1:7D:9C:E9:8C:A7:51:1C:95:C5:EA:EB:36:B8:39:7D:91:41:F5:9E:4D:B4:43:5E:58:8E:DA:D6:3D:FE`, valid until 2057). The keystore and its password are **not in this repo**: GitHub Actions gets them from the repo secrets `PERERVA_KEYSTORE_BASE64` and `PERERVA_KEYSTORE_PASSWORD`. Keep an offline copy: without it you can't publish updates that install over 2.x.
 
-To sign a release build, create `keystore.properties` next to `settings.gradle.kts` (it's git-ignored):
+To sign locally, create `keystore.properties` next to `settings.gradle.kts` (it's git-ignored):
 ```properties
-storeFile=/path/to/pererva-release.p12
+storeFile=/path/to/pererva-release-2.p12
 storePassword=…
 keyAlias=pererva
 keyPassword=…        # same as storePassword (PKCS12)
 ```
 Then run `./gradlew assembleRelease`. Without the file, release builds fall back to the debug key.
 
-> ⚠️ **v1.0.2** was built in a parallel session and signed with a *different* key (`CN=Pererva, O=overwrite249-art, C=UA`, SHA-256 `eb18be7f…8fde81`). Its keystore only exists in this repo's Actions secrets `PERERVA_KEYSTORE_*`. It can't install over 1.0.0/1.0.1/1.1.0 (or the other way round) without uninstalling first. 1.1.0 includes everything 1.0.2 did and more, so use 1.1.0.
+> 1.x was signed with older keys, so 2.0.0 can't install over it: uninstall 1.x first.
 
 ## Tests
 
@@ -163,7 +171,7 @@ NZ_PDF=/path/to/your.pdf ./gradlew testDebugUnitTest --tests '*PdfImporterLocalT
 - ✅ Setup flow, nz.ua PDF import, manual lessons and bells, home screen with the animated countdown, widget, PDF share/open intent, demo mode.
 - ⚠️ **Not run on a physical phone or emulator yet.** It was built, unit-tested, Robolectric-tested and screenshot-tested in CI-like conditions. Please report anything odd on your device.
 - The nz.ua import reads the **PDF** export. There is no nz.ua login or API, and nz.ua has no public one. One import lasts the whole year. If the school changes the timetable, import the new PDF (⋯ → «Імпортувати з nz.ua»).
-- APKs built by CI (Actions artifacts) are signed with CI's debug key, not the project key, so they don't update over the release APK.
+- APKs built by CI are signed with the release key when the repo secrets are set (forks get the debug key).
 - The widget timer shows `mm:ss` (Chronometer). The «25хв 0с» text style is only used on Android 6.
 
 ## Ideas for next versions

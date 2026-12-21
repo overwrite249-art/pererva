@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- generated: widget sparkle frame 6, in the 703x395 card frame -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="703dp" android:height="395dp" android:viewportWidth="703" android:viewportHeight="395">
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.78" android:pathData="M300,202.0 Q301.274,213.726 313.0,215 Q301.274,216.274 300,228.0 Q298.726,216.274 287.0,215 Q298.726,213.726 300,202.0Z"/>
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.35" android:pathData="M585,232.3 Q585.5586,237.4414 590.7,238 Q585.5586,238.5586 585,243.7 Q584.4414,238.5586 579.3,238 Q584.4414,237.4414 585,232.3Z"/>
+</vector>

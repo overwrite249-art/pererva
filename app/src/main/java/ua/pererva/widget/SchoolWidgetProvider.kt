@@ -8,6 +8,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -156,11 +158,64 @@ class SchoolWidgetProvider : AppWidgetProvider() {
                     setViewVisibility(R.id.timer_live, View.VISIBLE)
                     setChronometer(R.id.timer_live, SystemClock.elapsedRealtime() + remaining!!.toMillis(), null, true)
                     setChronometerCountDown(R.id.timer_live, true)
+                    bell(this, theme, remaining, cx, cy, k, sizeK, wPx, hPx, cardW)
                 } else {
                     setViewVisibility(R.id.timer_live, View.GONE)
+                    BELLS.forEach { setViewVisibility(it, View.GONE) }
                 }
+                sparkles(this, state, wPx, hPx, cardW, cardH)
                 setOnClickPendingIntent(R.id.root, openAppIntent(context))
             }
+        }
+
+        private val BELLS = listOf(R.id.fx_bell_calm, R.id.fx_bell_easy, R.id.fx_bell_soon, R.id.fx_bell_now)
+
+        /** Bell size, in Figma px of the 703×395 frame. */
+        private const val BELL_SIZE = 70f
+
+        /**
+         * The ringing bell right of the timer. Its pace is the message: a lazy nudge every few seconds
+         * with more than 30 minutes left, non-stop ringing in the last 10. Breaks don't get one.
+         */
+        private fun bell(
+            rv: RemoteViews, theme: WidgetTheme, remaining: Duration, cx: Float, cy: Float,
+            k: Float, sizeK: Float, wPx: Int, hPx: Int, cardW: Float,
+        ) {
+            val which = when (theme) {
+                WidgetTheme.LESSON_42 -> R.id.fx_bell_calm
+                WidgetTheme.LESSON_25 -> R.id.fx_bell_easy
+                WidgetTheme.LESSON_15 -> R.id.fx_bell_soon
+                WidgetTheme.LESSON_5 -> R.id.fx_bell_now
+                else -> 0
+            }
+            BELLS.forEach { rv.setViewVisibility(it, if (it == which) View.VISIBLE else View.GONE) }
+            if (which == 0) return
+            // Width of the Chronometer text ("24:59" / "1:05:30") at the size it's drawn.
+            val sample = if (remaining.toHours() > 0) "0:00:00" else "00:00"
+            val p = Paint().apply {
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                textSize = WidgetRenderer.TIMER_SIZE * k * sizeK
+            }
+            val s = BELL_SIZE * k
+            val cardRight = (wPx + cardW) / 2f
+            val bx = minOf(cx + p.measureText(sample) / 2f + 6f * k + s / 2f, cardRight - 8f * k - s / 2f)
+            val by = cy - 4f * k
+            rv.setViewPadding(
+                R.id.fx_bell,
+                (bx - s / 2f).toInt(), (by - s / 2f).toInt(),
+                (wPx - bx - s / 2f).toInt().coerceAtLeast(0), (hPx - by - s / 2f).toInt().coerceAtLeast(0),
+            )
+        }
+
+        /** Twinkles drawn in card coordinates: around the cool owl on breaks, behind the flying one after school. */
+        private fun sparkles(rv: RemoteViews, state: WidgetState, wPx: Int, hPx: Int, cardW: Float, cardH: Float) {
+            val brk = state is WidgetState.Countdown && state.theme == WidgetTheme.BREAK
+            val free = state is WidgetState.NoLessons
+            rv.setViewVisibility(R.id.fx_break, if (brk) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.fx_free, if (free) View.VISIBLE else View.GONE)
+            val px = ((wPx - cardW) / 2f).toInt()
+            val py = ((hPx - cardH) / 2f).toInt()
+            rv.setViewPadding(R.id.fx_card, px, py, px, py)
         }
 
         /** "25хв" style (seconds rounded up to the minute). */

@@ -307,7 +307,7 @@ private fun BottomNav(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier
         Tab.entries.forEach { t ->
             val sel = t == selected
             val bg by animateColorAsState(if (sel) Ink.ink else Color.Transparent, tween(250), label = "navbg")
-            val fg by animateColorAsState(if (sel) Color.White else Ink.soft, tween(250), label = "navfg")
+            val fg by animateColorAsState(if (sel) Ink.onInk else Ink.soft, tween(250), label = "navfg")
             Row(
                 Modifier
                     .height(50.dp)
@@ -414,8 +414,8 @@ private fun HintCard(title: String, text: String, button: String, onClick: () ->
         }
         Spacer(Modifier.width(12.dp))
         Box(
-            Modifier.bouncyClick(onClick = onClick).clip(RoundedCornerShape(14.dp)).background(Ink.ink).padding(horizontal = 14.dp, vertical = 10.dp),
-        ) { Text(button, style = MaterialTheme.typography.labelLarge, color = Color.White) }
+            Modifier.bouncyClick(onClick = onClick).clip(RoundedCornerShape(14.dp)).background(Ink.accent).padding(horizontal = 14.dp, vertical = 10.dp),
+        ) { Text(button, style = MaterialTheme.typography.labelLarge, color = Ink.onInk) }
     }
 }
 
@@ -523,7 +523,7 @@ private fun TimelineRow(s: Slot, current: Boolean, next: Boolean, past: Boolean,
                         .fillMaxWidth(animProgress)
                         .height(4.dp)
                         .align(Alignment.BottomStart)
-                        .background(Ink.ink),
+                        .background(Ink.accent),
                 )
             }
             Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -536,7 +536,7 @@ private fun TimelineRow(s: Slot, current: Boolean, next: Boolean, past: Boolean,
                 if (s.lesson.note.isNotBlank()) Pill(s.lesson.note, bg = Palette.orange.copy(alpha = 0.15f), fg = Palette.orange)
                 if (current) {
                     Spacer(Modifier.width(6.dp))
-                    Pill("ЗАРАЗ", bg = Ink.ink, fg = Color.White)
+                    Pill("ЗАРАЗ", bg = Ink.accent, fg = Ink.onInk)
                 }
             }
         }
