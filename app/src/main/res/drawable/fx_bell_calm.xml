@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- bell, > 30 min left: a lazy nudge every 4 s -->
+<animation-list xmlns:android="http://schemas.android.com/apk/res/android" android:oneshot="false">
+    <item android:drawable="@drawable/fx_bell_a0_w0" android:duration="3800"/>
+    <item android:drawable="@drawable/fx_bell_a7_w0" android:duration="60"/>
+    <item android:drawable="@drawable/fx_bell_am6_w0" android:duration="60"/>
+    <item android:drawable="@drawable/fx_bell_a5_w0" android:duration="60"/>
+    <item android:drawable="@drawable/fx_bell_am4_w0" android:duration="60"/>
+    <item android:drawable="@drawable/fx_bell_a3_w0" android:duration="60"/>
+    <item android:drawable="@drawable/fx_bell_am2_w0" android:duration="60"/>
+    <item android:drawable="@drawable/fx_bell_a1_w0" android:duration="60"/>
+    <item android:drawable="@drawable/fx_bell_a0_w0" android:duration="60"/>
+</animation-list>

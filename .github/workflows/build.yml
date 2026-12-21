@@ -3,6 +3,7 @@ name: Build APK
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -20,11 +21,31 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests (nz.ua parser)
         run: ./gradlew --no-daemon testDebugUnitTest --tests 'ua.pererva.parser.NzTimetableParserTest'
+      # Release key (pererva-release-2.p12) comes from the repo secrets. Forks / PRs without the
+      # secrets still build, signed with the debug key.
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.PERERVA_KEYSTORE_BASE64 }}
+          KS_PW: ${{ secrets.PERERVA_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/pererva-release.p12"
+            printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=pererva\nkeyPassword=%s\n' "$RUNNER_TEMP/pererva-release.p12" "$KS_PW" "$KS_PW" > keystore.properties
+            echo "Signing with the release key"
+          else
+            echo "No signing secrets: debug-signed build"
+          fi
       - name: Build release APK
         run: ./gradlew --no-daemon assembleRelease
       - run: cp app/build/outputs/apk/release/app-release.apk pererva.apk
-      # CI has no access to the signing key: this APK is debug-signed (for testing only).
+      - run: rm -f keystore.properties "$RUNNER_TEMP/pererva-release.p12"
+        if: always()
       - uses: actions/upload-artifact@v4
         with:
           name: pererva-apk
           path: pererva.apk
+      - name: Attach to the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: pererva.apk

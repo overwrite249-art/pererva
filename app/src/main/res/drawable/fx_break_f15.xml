@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- generated: widget sparkle frame 15, in the 703x395 card frame -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="703dp" android:height="395dp" android:viewportWidth="703" android:viewportHeight="395">
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.44" android:pathData="M585,231.3 Q585.6566,237.3434 591.7,238 Q585.6566,238.6566 585,244.7 Q584.3434,238.6566 578.3,238 Q584.3434,237.3434 585,231.3Z"/>
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.84" android:pathData="M545,320.5 Q545.931,329.069 554.5,330 Q545.931,330.931 545,339.5 Q544.069,330.931 535.5,330 Q544.069,329.069 545,320.5Z"/>
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="1.00" android:pathData="M262,308.0 Q262.98,317.02 272.0,318 Q262.98,318.98 262,328.0 Q261.02,318.98 252.0,318 Q261.02,317.02 262,308.0Z"/>
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.85" android:pathData="M640,162.1 Q640.7742,169.2258 647.9,170 Q640.7742,170.7742 640,177.9 Q639.2258,170.7742 632.1,170 Q639.2258,169.2258 640,162.1Z"/>
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.46" android:pathData="M214,247.7 Q214.4214,251.5786 218.3,252 Q214.4214,252.4214 214,256.3 Q213.5786,252.4214 209.7,252 Q213.5786,251.5786 214,247.7Z"/>
+</vector>

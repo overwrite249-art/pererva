@@ -45,7 +45,7 @@ import java.time.LocalDateTime
 /** Renders the main screens to PNG (see docs/screens). Run: ./gradlew recordPaparazziDebug */
 class ScreenshotTest {
     @get:Rule
-    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_6, theme = "android:Theme.Material.Light.NoActionBar", maxPercentDifference = 1.0)
+    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_6, theme = "android:Theme.Material.NoActionBar", maxPercentDifference = 1.0)
 
     /** Snapshot with LocalInspectionMode on, so entrance animations render in their settled state. */
     private fun snap(content: @Composable () -> Unit) = paparazzi.snapshot {

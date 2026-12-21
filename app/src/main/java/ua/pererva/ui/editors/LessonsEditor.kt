@@ -85,7 +85,7 @@ fun DayPicker(tt: Timetable, selected: DayOfWeek, onSelect: (DayOfWeek) -> Unit,
             val count = tt.lessonsOn(day).count { it != null }
             val isSel = day == selected
             val bg by animateColorAsState(if (isSel) Ink.ink else Ink.card, label = "daybg")
-            val fg by animateColorAsState(if (isSel) Color.White else if (count == 0 && day.value >= 6) Ink.faint else Ink.ink, label = "dayfg")
+            val fg by animateColorAsState(if (isSel) Ink.onInk else if (count == 0 && day.value >= 6) Ink.faint else Ink.ink, label = "dayfg")
             Column(
                 Modifier
                     .bouncyClick { onSelect(day) }
@@ -173,7 +173,7 @@ fun LessonsEditor(
                                         onChange(tt.copy(days = tt.days + (d to tt.lessonsOn(src))))
                                         copyMenu = false
                                     },
-                                    bg = Ink.ink, fg = Color.White,
+                                    bg = Ink.ink, fg = Ink.onInk,
                                 )
                             }
                         }
@@ -215,7 +215,7 @@ private fun LessonRow(number: Int, bell: Bell?, lesson: Lesson?, trailing: Boole
             Modifier.size(34.dp).clip(CircleShape).background(if (lesson != null) Ink.ink else Ink.chip),
             contentAlignment = Alignment.Center,
         ) {
-            Text("$number", style = MaterialTheme.typography.titleSmall, color = if (lesson != null) Color.White else Ink.soft)
+            Text("$number", style = MaterialTheme.typography.titleSmall, color = if (lesson != null) Ink.onInk else Ink.soft)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {

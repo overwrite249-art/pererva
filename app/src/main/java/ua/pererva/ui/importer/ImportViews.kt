@@ -57,7 +57,7 @@ fun ScanningDocument(modifier: Modifier = Modifier) {
     Canvas(modifier.size(150.dp, 190.dp)) {
         val r = CornerRadius(18.dp.toPx())
         drawRoundRect(Color.Black.copy(alpha = 0.06f), Offset(6.dp.toPx(), 10.dp.toPx()), size, r)
-        drawRoundRect(Color.White, Offset.Zero, size, r)
+        drawRoundRect(Ink.card, Offset.Zero, size, r)
         drawRoundRect(Ink.line, Offset.Zero, size, r, style = Stroke(1.5.dp.toPx()))
         val pad = 18.dp.toPx()
         val rowH = 15.dp.toPx()

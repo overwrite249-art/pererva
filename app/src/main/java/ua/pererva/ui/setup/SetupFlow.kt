@@ -514,7 +514,7 @@ private fun SourceOptions(failed: ImportState.Failed?, onPickPdf: () -> Unit, on
 private fun HowToLine(n: Int, text: String) {
     Row(verticalAlignment = Alignment.Top) {
         Box(Modifier.size(22.dp).clip(CircleShape).background(Ink.ink), contentAlignment = Alignment.Center) {
-            Text("$n", style = MaterialTheme.typography.labelSmall, color = Color.White)
+            Text("$n", style = MaterialTheme.typography.labelSmall, color = Ink.onInk)
         }
         Spacer(Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium)

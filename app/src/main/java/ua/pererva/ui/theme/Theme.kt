@@ -1,9 +1,11 @@
 package ua.pererva.ui.theme
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -16,14 +18,17 @@ import ua.pererva.R
 
 /** Neutral "paper and ink" base. The colour comes from the widget art palette below. */
 object Ink {
-    val paper = Color(0xFFF7F4EE)
-    val card = Color(0xFFFFFFFF)
-    val ink = Color(0xFF15151A)
-    val soft = Color(0xFF6B6A73)
-    val faint = Color(0xFFA9A6AE)
-    val line = Color(0xFFE7E2D8)
-    val chip = Color(0xFFEFEAE1)
-    val danger = Color(0xFFD7263D)
+    val paper = Color(0xFF0E0E11)    // app background
+    val card = Color(0xFF18181D)     // raised surfaces
+    val ink = Color(0xFFF1EEE6)      // main text, selected chips
+    val onInk = Color(0xFF0E0E11)    // text on [ink] / [accent] fills
+    val soft = Color(0xFF9D9AA4)
+    val faint = Color(0xFF5F5C66)
+    val line = Color(0xFF2A2930)
+    val chip = Color(0xFF232228)
+    val danger = Color(0xFFFF4D5E)
+    /** The one accent colour: the bell yellow from the widget art. */
+    val accent = Color(0xFFFFD536)
 }
 
 /** Gradients sampled from the widget backgrounds (top → bottom). */
@@ -32,11 +37,11 @@ data class Duo(val top: Color, val bottom: Color, val onColor: Color)
 
 object Palette {
     val crimson = Duo(Color(0xFFA1143D), Color(0xFFDC1F59), Color.White)    // > 30 min left
-    val sky = Duo(Color(0xFF20BDDD), Color(0xFF97F2F9), Ink.ink)             // 20–30 min
-    val mint = Duo(Color(0xFF64D5B9), Color(0xFFECF1A1), Ink.ink)            // 10–20 min
-    val lemon = Duo(Color(0xFFFFD536), Color(0xFFFFF693), Ink.ink)           // < 10 min
-    val sun = Duo(Color(0xFFFFCE03), Color(0xFFFFE530), Ink.ink)             // break
-    val lime = Duo(Color(0xFF07FEC3), Color(0xFF81E526), Ink.ink)            // no lessons
+    val sky = Duo(Color(0xFF20BDDD), Color(0xFF97F2F9), Ink.onInk)             // 20–30 min
+    val mint = Duo(Color(0xFF64D5B9), Color(0xFFECF1A1), Ink.onInk)            // 10–20 min
+    val lemon = Duo(Color(0xFFFFD536), Color(0xFFFFF693), Ink.onInk)           // < 10 min
+    val sun = Duo(Color(0xFFFFCE03), Color(0xFFFFE530), Ink.onInk)             // break
+    val lime = Duo(Color(0xFF07FEC3), Color(0xFF81E526), Ink.onInk)            // no lessons
 
     val duoGreen = Color(0xFF58CC02)
     val orange = Color(0xFFFF9600)
@@ -68,10 +73,11 @@ private val typography = Typography(
     labelSmall = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.08.em),
 )
 
-private val colors = lightColorScheme(
+private val colors = darkColorScheme(
     primary = Ink.ink,
-    onPrimary = Color.White,
-    secondary = Palette.duoGreen,
+    onPrimary = Ink.onInk,
+    secondary = Ink.accent,
+    onSecondary = Ink.onInk,
     background = Ink.paper,
     onBackground = Ink.ink,
     surface = Ink.card,
@@ -85,9 +91,17 @@ private val colors = lightColorScheme(
     outline = Ink.line,
     outlineVariant = Ink.line,
     error = Ink.danger,
+    primaryContainer = Ink.chip,
+    onPrimaryContainer = Ink.ink,
+    secondaryContainer = Ink.chip,
+    onSecondaryContainer = Ink.ink,
+    surfaceTint = Color.Transparent,
 )
 
 @Composable
 fun PerervaTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colors, typography = typography, content = content)
+    MaterialTheme(colorScheme = colors, typography = typography) {
+        // Plain Text() outside a Surface falls back to LocalContentColor (black by default): make it ink.
+        CompositionLocalProvider(LocalContentColor provides Ink.ink, content = content)
+    }
 }
