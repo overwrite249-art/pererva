@@ -21,7 +21,8 @@
         android:src="@drawable/wbg_lesson_25"
         android:contentDescription="@null" />
 
-    <!-- The owl, animated: an animation-list played by an indeterminate ProgressBar (see below).
+    <!-- The owl, levitating: a <rotate> drawable (tools/gen_owl_frames.py) whose level an indeterminate
+         ProgressBar sweeps back and forth, like a stock spinner.
          owl_box gets padding so its content area is exactly the owl's box in the card. -->
     <FrameLayout
         android:id="@+id/owl_box"
@@ -35,6 +36,9 @@
             android:layout_height="match_parent"
             android:indeterminateOnly="true"
             android:indeterminateDrawable="@drawable/owl_lesson_25"
+            android:indeterminateBehavior="cycle"
+            android:indeterminateDuration="1450"
+            android:interpolator="@android:anim/accelerate_decelerate_interpolator"
             android:minWidth="0dp"
             android:minHeight="0dp"
             android:maxWidth="4000dp"

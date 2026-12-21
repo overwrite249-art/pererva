@@ -117,6 +117,10 @@ class SchoolWidgetProvider : AppWidgetProvider() {
             return (wDp * d).toInt() to (hDp * d).toInt()
         }
 
+        /** For RemoteViewsApplyTest. */
+        internal fun buildForTest(context: Context, manager: AppWidgetManager, id: Int, state: WidgetState, now: LocalDateTime) =
+            build(context, manager, id, state, now)
+
         private fun build(context: Context, manager: AppWidgetManager, id: Int, state: WidgetState, now: LocalDateTime): RemoteViews {
             val (wPx, hPx) = sizePx(context, manager, id)
             val k = WidgetRenderer.scaleFor(wPx, hPx)
@@ -129,19 +133,21 @@ class SchoolWidgetProvider : AppWidgetProvider() {
                 is WidgetState.Countdown -> state.theme
                 is WidgetState.NoLessons -> WidgetTheme.NO_LESSONS
             }
-            return RemoteViews(context.packageName, design.layout).apply {
-                setImageViewResource(R.id.bg, design.widgetBg)
+            // Animations off (menu ⋯ → «Анімації віджета»): the plain 2.0 layout with the full art.
+            val animated = WidgetPrefs.animated(context)
+            return RemoteViews(context.packageName, if (animated) design.layout else R.layout.widget_card).apply {
+                setImageViewResource(R.id.bg, if (animated) design.widgetBg else design.background)
                 // The owl's box, in widget px (the card is fitCenter-ed inside the widget).
                 val ox = (wPx - cardW) / 2f
                 val oy = (hPx - cardH) / 2f
                 val b = design.owlBox
-                setViewPadding(
+                if (animated) setViewPadding(
                     R.id.owl_box,
                     (ox + b[0] * k).toInt(), (oy + b[1] * k).toInt(),
                     (wPx - ox - b[2] * k).toInt().coerceAtLeast(0), (hPx - oy - b[3] * k).toInt().coerceAtLeast(0),
                 )
                 // Wavy title for the fixed titles ("Перерва", "До уроків", "Немає уроків").
-                val titleAnim = when {
+                val titleAnim = if (!animated) 0 else when {
                     state is WidgetState.NoLessons && state.title == "Немає уроків" -> R.id.title_free
                     state is WidgetState.Countdown && design == WidgetTheme.BREAK && state.title == "Перерва" -> R.id.title_break
                     state is WidgetState.Countdown && design == WidgetTheme.BREAK && state.title == "До уроків" -> R.id.title_before
@@ -156,8 +162,8 @@ class SchoolWidgetProvider : AppWidgetProvider() {
                         (wPx - ox - tb[2] * k).toInt().coerceAtLeast(0), (hPx - oy - tb[3] * k).toInt().coerceAtLeast(0),
                     )
                 }
-                val flip = state is WidgetState.Countdown
-                if (state is WidgetState.Countdown) {
+                val flip = animated && state is WidgetState.Countdown
+                if (flip && state is WidgetState.Countdown) {
                     val nb = WidgetRenderer.NEXT_BOX
                     setViewPadding(
                         R.id.next_box,
@@ -195,21 +201,22 @@ class SchoolWidgetProvider : AppWidgetProvider() {
                     setViewVisibility(R.id.timer_live, View.VISIBLE)
                     setChronometer(R.id.timer_live, SystemClock.elapsedRealtime() + remaining!!.toMillis(), null, true)
                     setChronometerCountDown(R.id.timer_live, true)
-                    bell(this, theme, remaining, cx, cy, k, sizeK, wPx, hPx, cardW)
+                    if (animated) bell(this, theme, remaining, cx, cy, k, sizeK, wPx, hPx, cardW)
+                    else BELLS.forEach { setViewVisibility(it, View.GONE) }
                 } else {
                     setViewVisibility(R.id.timer_live, View.GONE)
                     BELLS.forEach { setViewVisibility(it, View.GONE) }
                 }
-                sparkles(this, state, wPx, hPx, cardW, cardH)
+                if (animated) sparkles(this, state, wPx, hPx, cardW, cardH)
                 setOnClickPendingIntent(R.id.root, openAppIntent(context))
             }
         }
 
         /** Boxes of the wavy titles, Figma px (from tools/gen_title_frames.py). */
         private val TITLE_BOXES = mapOf(
-            R.id.title_break to floatArrayOf(29f, 13f, 218.9f, 88.1f),
-            R.id.title_before to floatArrayOf(29f, 13f, 251.2f, 87.2f),
-            R.id.title_free to floatArrayOf(29f, 13.0f, 337.9f, 88.1f),
+            R.id.title_break to floatArrayOf(29f, 13f, 222.6f, 86.8f),
+            R.id.title_before to floatArrayOf(29f, 13f, 251.2f, 85.6f),
+            R.id.title_free to floatArrayOf(29f, 13.0f, 337.9f, 86.8f),
         )
 
         private val BELLS = listOf(R.id.fx_bell_calm, R.id.fx_bell_easy, R.id.fx_bell_soon, R.id.fx_bell_now)

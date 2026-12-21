@@ -1,16 +1,26 @@
-
-import numpy as np, math, os, json
+# Cuts the owl out of each widget design and makes it levitate on the home-screen widget.
+# Outputs (app/src/main/res):
+#   drawable-nodpi/wbg_<design>.png  the design without the owl (gradient + the floor shadow, which stays put)
+#   drawable-nodpi/owl_<design>_img.png  the owl alone, with room above/below for the float
+#   drawable/owl_<design>.xml  a <rotate> around a pivot far to the left: a tiny rotation = an up/down float.
+#     The widget's indeterminate ProgressBar drives its level (like a stock spinner), so it runs on any launcher.
+# Run: python3 tools/gen_owl_frames.py   (prints each owl box in Figma px for WidgetTheme.owlBox)
+import numpy as np, math, json, pathlib
 from PIL import Image
-SRC='/tmp/pererva/app/src/main/res/drawable-nodpi/'
-OUT='/tmp/pererva/app/src/main/res/drawable-nodpi/'
-DR='/tmp/pererva/app/src/main/res/drawable/'
-S=0.6      # frame pixels per 1406-art pixel (1406 art = 2x the 703 Figma frame)
-N=12
+ROOT=pathlib.Path(__file__).resolve().parent.parent
+RES=ROOT/'app/src/main/res'
+SRC=RES/'drawable-nodpi'
+S=0.75     # owl image pixels per 1406-art pixel
+AMP=9      # room kept above/below the owl in its image, Figma px
+LIFT=12    # how high the owl floats up from where it sits in the art, Figma px
+PIVOT=40   # pivot distance, in owl widths, left of the owl
+# float period per design (ms): calm when there's lots of time, a bit livelier near the bell
+PERIOD={'lesson_42':3200,'lesson_25':2900,'lesson_15':2500,'lesson_5':2100,'break':2600,'no_lessons':2300}
+
 def cut(name):
-    im=np.asarray(Image.open(SRC+name+'.png').convert('RGBA')).astype(np.float32)
+    im=np.asarray(Image.open(SRC/('bg_'+name+'.png')).convert('RGBA')).astype(np.float32)
     h,w,_=im.shape
     row=im[:,100,:3].copy()
-    # rows where col 100 is in a rounded corner: copy nearest valid row
     valid=im[:,100,3]>250
     idx=np.where(valid)[0]
     for y in range(h):
@@ -19,79 +29,60 @@ def cut(name):
     diff=np.abs(im[:,:,:3]-bg).sum(2)
     a=np.clip((diff-10)/40.0,0,1)*(im[:,:,3]/255)
     col=np.where(a[...,None]>0.01,(im[:,:,:3]-(1-a[...,None])*bg)/np.maximum(a[...,None],1e-3),0)
-    col=np.clip(col,0,255)
-    owl=np.dstack([col,a*255]).astype(np.uint8)
-    grad=np.dstack([bg,im[:,:,3]]).astype(np.uint8)   # gradient + the card's rounded-corner alpha
-    return Image.fromarray(owl,'RGBA'), Image.fromarray(grad,'RGBA'), im[:,:,3]
-def motion(theme,i):
-    t=i/N; s=math.sin(2*math.pi*t)
-    if theme=='lesson_42':   # bored: slow breathing
-        return dict(sx=1-0.008*s, sy=1+0.03*s, dy=0, rot=0, anchor='bottom')
-    if theme=='lesson_25':   # crying: two sobs, then still
-        sob=max(0,math.sin(2*math.pi*t*4)) if t<0.5 else 0
-        return dict(sx=1+0.01*sob, sy=1-0.025*sob, dy=0, rot=0, anchor='bottom')
-    if theme=='lesson_15':   # excited: bouncy squash and stretch
-        b=abs(math.sin(math.pi*t))
-        return dict(sx=1-0.03*b+0.03*(1-b)*0.5, sy=1+0.05*b-0.03*(1-b)*0.5, dy=-10*b, rot=0, anchor='bottom')
-    if theme=='lesson_5':    # panicking: fast jumps
-        b=abs(math.sin(math.pi*t))
-        return dict(sx=1-0.02*b, sy=1+0.03*b, dy=-12*b, rot=1.2*math.sin(2*math.pi*t), anchor='bottom')
-    if theme=='break':       # chill: hovering
-        return dict(sx=1, sy=1, dy=-12*s, rot=2.5*math.sin(2*math.pi*t+1), anchor='center')
-    if theme=='no_lessons':  # free: swooping flight
-        return dict(sx=1+0.015*s, sy=1+0.015*s, dy=-16*s, rot=4*math.sin(2*math.pi*t+0.7), anchor='center')
-DUR={'lesson_42':210,'lesson_25':130,'lesson_15':75,'lesson_5':55,'break':150,'no_lessons':110}
+    owl=np.dstack([np.clip(col,0,255),a*255])
+    return im, owl, bg
+
+def shadow_mask(name, owl):
+    H,W,_=owl.shape
+    ys,xs=np.where(owl[:,:,3]>8); by=ys.max()
+    yy=np.arange(H)[:,None]
+    r,g,b=owl[:,:,0],owl[:,:,1],owl[:,:,2]
+    mx=owl[:,:,:3].max(2); mn=owl[:,:,:3].min(2); sat=(mx-mn)/np.maximum(mx,1)
+    if name=='lesson_42':   # dark crimson floor shadow
+        return (g<70)&(b>40)&(r>90)&(yy>by-60)
+    if name in ('lesson_25','lesson_15'):   # grey floor / plate
+        return (sat<0.12)&(yy>by-70)&(owl[:,:,3]>0)
+    return np.zeros(owl.shape[:2],bool)
+
 meta={}
-for theme in DUR:
-    owl,grad,cardA=cut('bg_'+theme)
-    W,H=owl.size
-    ys,xs=np.where(np.asarray(owl)[:,:,3]>8)
-    bb=[xs.min(),ys.min(),xs.max()+1,ys.max()+1]
-    cx=(bb[0]+bb[2])/2; cyc=(bb[1]+bb[3])/2; by=bb[3]
-    # the grey floor shadow under a jumping owl stays on the floor
-    static=None
-    if theme=='lesson_15':
-        arr=np.asarray(owl).astype(np.float32)
-        mx=arr[:,:,:3].max(2); mn=arr[:,:,:3].min(2)
-        sat=(mx-mn)/np.maximum(mx,1)
-        yy=np.arange(H)[:,None]
-        m=(sat<0.12)&(yy>by-70)&(arr[:,:,3]>0)
-        sa=arr.copy(); sa[~m,3]=0
-        rest=arr.copy(); rest[m,3]=0
-        static=Image.fromarray(sa.astype(np.uint8)); owl=Image.fromarray(rest.astype(np.uint8))
-    frames=[]
-    for i in range(N):
-        m=motion(theme,i)
-        ax,ay=(cx,by) if m['anchor']=='bottom' else (cx,cyc)
-        # scale+rotate about anchor, then move by dy (in 1406 px = 2x frame px)
-        sc=owl.resize((max(1,int(W*m['sx'])),max(1,int(H*m['sy']))),Image.BICUBIC)
-        canvas=Image.new('RGBA',(W,H))
-        ox=int(round(ax-ax*m['sx'])); oy=int(round(ay-ay*m['sy']+2*m['dy']))
-        if static is not None: canvas.alpha_composite(static)
-        layer=Image.new('RGBA',(W,H)); layer.paste(sc,(ox,oy),sc)
-        if m['rot']: layer=layer.rotate(m['rot'],resample=Image.BICUBIC,center=(ax,ay))
-        canvas.alpha_composite(layer)
-        # clip to the card's rounded rectangle
-        arr=np.asarray(canvas).copy(); arr[:,:,3]=(arr[:,:,3].astype(np.float32)*cardA/255).astype(np.uint8)
-        frames.append(Image.fromarray(arr))
-    # union bbox over frames
-    u=[W,H,0,0]
-    for f in frames:
-        b=f.getbbox()
-        if b: u=[min(u[0],b[0]),min(u[1],b[1]),max(u[2],b[2]),max(u[3],b[3])]
-    u=[max(0,u[0]-2),max(0,u[1]-2),min(W,u[2]+2),min(H,u[3]+2)]
-    ow=int((u[2]-u[0])*S); oh=int((u[3]-u[1])*S)
-    names=[]
-    for i,f in enumerate(frames):
-        n=f'owl_{theme}_{i:02d}'
-        f.crop(u).resize((ow,oh),Image.LANCZOS).save(OUT+n+'.png',optimize=True)
-        names.append(n)
-    small=grad.resize((703,395),Image.LANCZOS)
-    small.save(OUT+f'wbg_{theme}.png',optimize=True)
-    s='<?xml version="1.0" encoding="utf-8"?>\n<!-- generated by tools/gen_owl_frames.py: the '+theme+' owl, '+str(N)+' frames -->\n<animation-list xmlns:android="http://schemas.android.com/apk/res/android" android:oneshot="false">\n'
-    for n in names: s+=f'    <item android:drawable="@drawable/{n}" android:duration="{DUR[theme]}"/>\n'
-    s+='</animation-list>\n'
-    open(DR+f'owl_{theme}.xml','w').write(s)
-    meta[theme]=[round(v/2,1) for v in u]   # box in 703x395 Figma px
-    print(theme,'box',meta[theme],'frame',ow,oh)
-json.dump(meta,open('/tmp/owlmeta.json','w'))
+for name in PERIOD:
+    im,owl,bg=cut(name)
+    m=shadow_mask(name,owl)
+    shadow=owl.copy(); shadow[~m,3]=0
+    owl[m,3]=0
+    owl[owl[:,:,3]<8,3]=0      # drop faint gradient noise
+    # keep only the owl's area: the box of its solid pixels, plus a margin for soft edges
+    ys,xs=np.where(owl[:,:,3]>160)
+    keep=np.zeros(owl.shape[:2],bool); keep[max(0,ys.min()-14):ys.max()+15, max(0,xs.min()-14):xs.max()+15]=True
+    owl[~keep,3]=0
+    shadow[shadow[:,:,3]<8,3]=0
+    # background = gradient + the shadow that stays on the floor, with the card's rounded corners
+    base=Image.fromarray(np.dstack([bg,np.full(bg.shape[:2],255)]).astype(np.uint8),'RGBA')
+    base.alpha_composite(Image.fromarray(shadow.astype(np.uint8),'RGBA'))
+    arr=np.asarray(base).copy(); arr[:,:,3]=im[:,:,3].astype(np.uint8)
+    Image.fromarray(arr).resize((703,395),Image.LANCZOS).save(SRC/f'wbg_{name}.png',optimize=True)
+    # owl image: its bbox + AMP above and below (in 1406 px: 2*AMP)
+    o=Image.fromarray(owl.astype(np.uint8),'RGBA')
+    x0,y0,x1,y1=o.getbbox()
+    pad=2*AMP+2
+    canvas=Image.new('RGBA',(x1-x0,(y1-y0)+2*pad))
+    canvas.alpha_composite(o.crop((x0,y0,x1,y1)),(0,pad))
+    out=canvas.resize((max(1,int(canvas.width*S)),max(1,int(canvas.height*S))),Image.LANCZOS)
+    out.save(SRC/f'owl_{name}_img.png',optimize=True)
+    box=[x0/2,(y0-pad)/2,x1/2,(y1+pad)/2]       # Figma px; may stick out of the card a bit, the card clips it
+    wfig=box[2]-box[0]
+    # displacement at the owl centre = (PIVOT + 0.5) * wfig * angle  -> angle for LIFT; negative = counter-clockwise = up
+    deg=math.degrees(LIFT/((PIVOT+0.5)*wfig))
+    (RES/'drawable'/f'owl_{name}.xml').write_text(f'''<?xml version="1.0" encoding="utf-8"?>
+<!-- generated by tools/gen_owl_frames.py: the {name} owl floats up {LIFT}px from its spot and back.
+     A rotation of {deg:.4f} degrees around a pivot {PIVOT} owl-widths to the left is, at the owl, a vertical move. -->
+<rotate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/owl_{name}_img"
+    android:fromDegrees="0"
+    android:toDegrees="{-deg:.4f}"
+    android:pivotX="-{PIVOT*100}%"
+    android:pivotY="50%" />
+''')
+    meta[name]=dict(box=[round(v,1) for v in box],period=PERIOD[name])
+    print(name,meta[name],out.size)
+json.dump(meta,open('/tmp/owlmeta2.json','w'))
