@@ -13,7 +13,7 @@ An Android app with a home-screen widget that shows how long is left until the n
 
 ## Download
 
-- **APK:** [**pererva-2.2.0.apk**](https://github.com/overwrite249-art/pererva/releases/download/v2.2.0/pererva.apk), from [Releases → v2.2.0](https://github.com/overwrite249-art/pererva/releases/tag/v2.2.0). Release build (R8-minified), signed with the new project key (see [Signing](#signing)).
+- **APK:** [**pererva-2.3.0.apk**](https://github.com/overwrite249-art/pererva/releases/download/v2.3.0/pererva.apk), from [Releases → v2.3.0](https://github.com/overwrite249-art/pererva/releases/tag/v2.3.0). Release build (R8-minified), signed with the new project key (see [Signing](#signing)).
 - Every push to `main` builds a release-signed APK through GitHub Actions (**Actions → Build APK → Artifacts**). Tags `v*` attach it to a GitHub Release.
 
 > **2.x is signed with a new key.** Uninstall 1.x first (later 2.x versions install over it, and the app updates itself from now on) (your timetable is kept only inside the app, so re-import the nz.ua PDF after installing).
@@ -21,6 +21,10 @@ An Android app with a home-screen widget that shows how long is left until the n
 Requires **Android 6.0+ (API 23)** and targets Android 15 (API 35). Android 14 is supported.
 
 > If Android blocks the install: Settings → Apps → *your browser/file manager* → "Install unknown apps" → allow.
+
+## What's new in 2.3.0
+
+- Calmer app design (by the sub-agent fable, PR #5): plain text tags instead of pills, a bottom tab bar with a sliding yellow marker, today's schedule as one rail (solid in a lesson, dashed on a break, the passed part yellow, a moving "now" dot), menu rows instead of icon cards, segmented setup progress, three corner radii, tabular figures for times. The widget is unchanged.
 
 ## What's new in 2.2.0
 
