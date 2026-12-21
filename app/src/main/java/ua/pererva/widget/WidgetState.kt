@@ -25,17 +25,17 @@ enum class WidgetTheme(
     val owlBox: FloatArray,
 ) {
     BREAK(R.drawable.bg_break, 420f, 192f, R.layout.widget_break, R.drawable.wbg_break,
-        floatArrayOf(263f, 174.5f, 578f, 395f)),                       // "Перерва": hovers, chill
+        floatArrayOf(269.0f, 182.0f, 572.5f, 404.0f)),                       // "Перерва"
     NO_LESSONS(R.drawable.bg_no_lessons, 502f, 40f, R.layout.widget_no_lessons, R.drawable.wbg_no_lessons,
-        floatArrayOf(293f, 0f, 695f, 395f)),                           // "Немає уроків": flies off
+        floatArrayOf(296.0f, 10.0f, 690.0f, 398.0f)),                           // "Немає уроків"
     LESSON_42(R.drawable.bg_lesson_42, 445f, 149f, R.layout.widget_lesson_42, R.drawable.wbg_lesson_42,
-        floatArrayOf(288f, 140.5f, 697f, 390.5f)),                     // > 30 min: slow bored breathing
+        floatArrayOf(291.0f, 139.0f, 699.0f, 399.0f)),                     // > 30 min
     LESSON_25(R.drawable.bg_lesson_25, 490f, 195f, R.layout.widget_lesson_25, R.drawable.wbg_lesson_25,
-        floatArrayOf(386f, 194f, 597.5f, 392.5f)),                     // 20–30 min: sobs
+        floatArrayOf(387.0f, 185.0f, 594.0f, 401.5f)),                     // 20–30 min
     LESSON_15(R.drawable.bg_lesson_15, 455f, 195f, R.layout.widget_lesson_15, R.drawable.wbg_lesson_15,
-        floatArrayOf(346.5f, 174f, 698.5f, 390f)),                     // 10–20 min: bounces
+        floatArrayOf(350.5f, 185.0f, 527.0f, 398.5f)),                     // 10–20 min
     LESSON_5(R.drawable.bg_lesson_5, 430f, 197f, R.layout.widget_lesson_5, R.drawable.wbg_lesson_5,
-        floatArrayOf(337.5f, 177.5f, 501f, 389.5f)),                     // < 10 min: jumps like crazy
+        floatArrayOf(343.0f, 187.5f, 499.5f, 398.5f)),                     // < 10 min
 }
 
 data class ScheduleLine(val text: String, val current: Boolean)

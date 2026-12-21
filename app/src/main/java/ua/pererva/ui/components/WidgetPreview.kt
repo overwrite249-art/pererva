@@ -33,9 +33,12 @@ import ua.pererva.ui.theme.Kelly
 import ua.pererva.widget.WidgetRenderer
 import ua.pererva.widget.WidgetState
 import ua.pererva.widget.WidgetTheme
-import android.graphics.drawable.AnimationDrawable
-import android.widget.ImageView
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 
 /**
  * Pixel-faithful Compose copy of the home-screen widget (Figma frame 703×395),
@@ -126,27 +129,24 @@ fun WidgetPreview(state: WidgetState, timer: String, modifier: Modifier = Modifi
     }
 }
 
-/** The same owl animation as on the home-screen widget, placed in its box ([WidgetTheme.owlBox]). */
+/** The same levitating owl as on the home-screen widget, placed in its box ([WidgetTheme.owlBox]). */
 @Composable
 private fun AnimatedOwl(theme: WidgetTheme, k: Dp) {
-    val anim = when (theme) {
-        WidgetTheme.BREAK -> ua.pererva.R.drawable.owl_break
-        WidgetTheme.NO_LESSONS -> ua.pererva.R.drawable.owl_no_lessons
-        WidgetTheme.LESSON_42 -> ua.pererva.R.drawable.owl_lesson_42
-        WidgetTheme.LESSON_25 -> ua.pererva.R.drawable.owl_lesson_25
-        WidgetTheme.LESSON_15 -> ua.pererva.R.drawable.owl_lesson_15
-        WidgetTheme.LESSON_5 -> ua.pererva.R.drawable.owl_lesson_5
+    val img = when (theme) {
+        WidgetTheme.BREAK -> ua.pererva.R.drawable.owl_break_img
+        WidgetTheme.NO_LESSONS -> ua.pererva.R.drawable.owl_no_lessons_img
+        WidgetTheme.LESSON_42 -> ua.pererva.R.drawable.owl_lesson_42_img
+        WidgetTheme.LESSON_25 -> ua.pererva.R.drawable.owl_lesson_25_img
+        WidgetTheme.LESSON_15 -> ua.pererva.R.drawable.owl_lesson_15_img
+        WidgetTheme.LESSON_5 -> ua.pererva.R.drawable.owl_lesson_5_img
     }
+    val lift = if (inspection()) 0f else rememberInfiniteTransition(label = "owl").animateFloat(
+        0f, 12f, infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "lift",
+    ).value
     val b = theme.owlBox
-    AndroidView(
-        factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.FIT_XY } },
-        update = { v ->
-            if (v.tag != anim) {
-                v.tag = anim
-                v.setImageResource(anim)
-                (v.drawable as? AnimationDrawable)?.start()
-            }
-        },
-        modifier = Modifier.offset(k * b[0], k * b[1]).width(k * (b[2] - b[0])).height(k * (b[3] - b[1])),
+    Image(
+        painterResource(img), null,
+        Modifier.offset(k * b[0], k * (b[1] - lift)).width(k * (b[2] - b[0])).height(k * (b[3] - b[1])),
+        contentScale = ContentScale.FillBounds,
     )
 }

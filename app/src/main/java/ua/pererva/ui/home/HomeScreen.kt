@@ -1,5 +1,10 @@
 package ua.pererva.ui.home
 
+import ua.pererva.ui.components.inspection
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import ua.pererva.widget.WidgetPrefs
+import ua.pererva.update.Updater
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -203,6 +208,7 @@ fun HomeScreen(
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 18.dp),
                 ) {
+                    if (t == Tab.NOW) UpdateCard()
                     when (t) {
                         Tab.NOW -> NowTab(tt, status, now, demoEnd, onDemo = { demoEnd = it }, onEdit = { tab = Tab.LESSONS })
                         Tab.LESSONS -> {
@@ -242,7 +248,17 @@ fun HomeScreen(
                 MenuRow(Icons.Rounded.Bolt, "Демо таймера", "Останні 75 секунд уроку — подивитись анімацію") {
                     menu = false; tab = Tab.NOW; demoEnd = System.currentTimeMillis() + 75_000
                 }
+                var anim by remember { mutableStateOf(WidgetPrefs.animated(context)) }
+                MenuRow(
+                    Icons.Rounded.Widgets,
+                    if (anim) "Анімації віджета: увімкнено" else "Анімації віджета: вимкнено",
+                    if (anim) "Натисни, якщо лаунчер пише «Не вдається завантажити віджет»" else "Простий віджет без руху. Натисни, щоб увімкнути",
+                ) { anim = !anim; WidgetPrefs.setAnimated(context, anim) }
                 MenuRow(Icons.Rounded.Replay, "Налаштувати заново", "Пройти перший запуск ще раз") { menu = false; onRestartSetup() }
+                Text(
+                    "Версія " + Updater.currentVersion(context),
+                    style = MaterialTheme.typography.bodySmall, color = Ink.faint, modifier = Modifier.padding(top = 10.dp, start = 4.dp),
+                )
                 Text(
                     "Порада: утримуй таймер, щоб запустити демо.",
                     style = MaterialTheme.typography.bodySmall, color = Ink.faint, modifier = Modifier.padding(top = 10.dp, start = 4.dp),
@@ -541,4 +557,40 @@ private fun TimelineRow(s: Slot, current: Boolean, next: Boolean, past: Boolean,
             }
         }
     }
+}
+
+/** "Є нова версія" card: checks GitHub Releases once per app start, downloads + installs on tap. */
+@Composable
+private fun UpdateCard() {
+    if (inspection()) return
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var release by remember { mutableStateOf<Updater.Release?>(null) }
+    var progress by remember { mutableStateOf<Float?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { release = Updater.check(context) }
+    val r = release ?: return
+    Spacer(Modifier.height(6.dp))
+    HintCard(
+        title = "Нова версія " + r.version,
+        text = when {
+            error != null -> "Не вийшло: " + error + ". Спробуй ще раз"
+            progress != null -> "Завантажую… " + ((progress!! * 100).toInt()) + "%"
+            !Updater.canInstall(context) -> "Дозволь Перерві встановлювати оновлення, і повернись сюди"
+            else -> "Скачати й встановити поверх, розклад збережеться"
+        },
+        button = if (!Updater.canInstall(context)) "Дозволити" else "Оновити",
+        onClick = {
+            if (!Updater.canInstall(context)) { Updater.openInstallPermission(context); return@HintCard }
+            if (progress != null) return@HintCard
+            error = null
+            progress = 0f
+            scope.launch {
+                runCatching { Updater.downloadAndInstall(context, r) { progress = it } }
+                    .onFailure { error = it.message ?: it.javaClass.simpleName }
+                progress = null
+            }
+        },
+    )
+    Spacer(Modifier.height(10.dp))
 }

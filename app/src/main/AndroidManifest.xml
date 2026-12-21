@@ -11,6 +11,10 @@
          otherwise standby buckets / OEM battery savers delay the bell-time widget redraw. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- Self-update from GitHub Releases (menu ⋯ / the home-screen card): download the APK and install it. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -58,5 +62,8 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/school_widget_info" />
         </receiver>
+        <receiver
+            android:name=".update.InstallResultReceiver"
+            android:exported="false" />
     </application>
 </manifest>
