@@ -59,7 +59,7 @@ import ua.pererva.data.Bell
 import ua.pererva.data.Lesson
 import ua.pererva.data.ScheduleEngine
 import ua.pererva.data.Timetable
-import ua.pererva.ui.components.Pill
+import ua.pererva.ui.components.Tag
 import ua.pererva.ui.components.PrimaryButton
 import ua.pererva.ui.components.bouncyClick
 import ua.pererva.ui.components.staggerIn
@@ -167,13 +167,13 @@ fun LessonsEditor(
                     if (copyMenu) {
                         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             others.forEach { src ->
-                                Pill(
+                                Tag(
                                     ScheduleEngine.dayShort.getValue(src),
                                     Modifier.bouncyClick {
                                         onChange(tt.copy(days = tt.days + (d to tt.lessonsOn(src))))
                                         copyMenu = false
                                     },
-                                    bg = Ink.ink, fg = Ink.onInk,
+                                    fg = Ink.onInk, bg = Ink.ink,
                                 )
                             }
                         }
@@ -232,7 +232,7 @@ private fun LessonRow(number: Int, bell: Bell?, lesson: Lesson?, trailing: Boole
             }
         }
         if (lesson?.note?.isNotBlank() == true) {
-            Pill(lesson.note, bg = Palette.orange.copy(alpha = 0.15f), fg = Palette.orange)
+            Tag(lesson.note, fg = Palette.orange)
             Spacer(Modifier.width(8.dp))
         }
         if (bell != null) {

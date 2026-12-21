@@ -21,7 +21,6 @@ import org.junit.Test
 import ua.pererva.data.Bell
 import ua.pererva.data.Timetable
 import ua.pererva.parser.NzTimetableParser
-import ua.pererva.ui.components.DriftingBlobs
 import ua.pererva.ui.components.PrimaryButton
 import ua.pererva.ui.countdown.CountdownHero
 import ua.pererva.ui.countdown.HeroKind
@@ -36,7 +35,6 @@ import ua.pererva.ui.setup.StepPage
 import ua.pererva.ui.setup.WelcomeStep
 import ua.pererva.ui.setup.WidgetStep
 import ua.pererva.ui.theme.Ink
-import ua.pererva.ui.theme.Palette
 import ua.pererva.ui.theme.PerervaTheme
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -78,19 +76,18 @@ class ScreenshotTest {
     }
 
     @Composable
-    private fun Page(blobs: List<androidx.compose.ui.graphics.Color>, content: @Composable () -> Unit) = PerervaTheme {
+    private fun Page(content: @Composable () -> Unit) = PerervaTheme {
         Box(Modifier.fillMaxSize().background(Ink.paper)) {
-            DriftingBlobs(blobs)
             Box(Modifier.padding(top = 40.dp)) { content() }
         }
     }
 
     @Test fun setup1Welcome() = snap {
-        Page(listOf(Palette.sun.top, Palette.pink, Palette.mint.top)) { WelcomeStep(onStart = {}) }
+        Page { WelcomeStep(onStart = {}) }
     }
 
     @Test fun setup2Source() = snap {
-        Page(listOf(Palette.sky.bottom, Palette.sun.bottom, Palette.lime.bottom)) {
+        Page {
             val ctx = LocalContext.current
             val scope = rememberCoroutineScope()
             SourceStep(remember { ImportController(ctx, scope) }, {}, {}, {})
@@ -98,7 +95,7 @@ class ScreenshotTest {
     }
 
     @Test fun setup3Imported() = snap {
-        Page(listOf(Palette.sky.bottom, Palette.sun.bottom, Palette.lime.bottom)) {
+        Page {
             StepPage(
                 "Заповни розклад\nабо скачай\nз Нових знань", "Готово! Ось що я знайшов у PDF. Перевір, і поїхали.",
                 bottom = { PrimaryButton("Все вірно, далі", {}, Modifier.fillMaxWidth()) },
@@ -107,7 +104,7 @@ class ScreenshotTest {
     }
 
     @Test fun setup4Lessons() = snap {
-        Page(listOf(Palette.mint.bottom, Palette.sky.top, Palette.pink)) {
+        Page {
             StepPage("Заповни розклад уроків", "Обери день і натисни на рядок, щоб вписати предмет.", bottom = {
                 PrimaryButton("Далі — дзвінки", {}, Modifier.fillMaxWidth())
             }) {
@@ -118,7 +115,7 @@ class ScreenshotTest {
     }
 
     @Test fun setup5Bells() = snap {
-        Page(listOf(Palette.lemon.top, Palette.mint.top, Palette.sky.bottom)) {
+        Page {
             StepPage("Заповни розклад дзвінків", "Типові дзвінки вже стоять. Натисни на час, щоб змінити.", bottom = {
                 PrimaryButton("Далі", {}, Modifier.fillMaxWidth())
             }) { BellsEditor(Timetable.DEFAULT_BELLS, {}) }
@@ -126,7 +123,7 @@ class ScreenshotTest {
     }
 
     @Test fun setup6Widget() = snap {
-        Page(listOf(Palette.lime.bottom, Palette.sun.top, Palette.crimson.bottom)) { WidgetStep(liveTimetable(), onDone = {}) }
+        Page { WidgetStep(liveTimetable(), onDone = {}) }
     }
 
     @Test fun homeNow() = snap {

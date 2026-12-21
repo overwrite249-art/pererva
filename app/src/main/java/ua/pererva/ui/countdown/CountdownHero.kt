@@ -53,7 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ua.pererva.ui.components.AnimatedDigits
-import ua.pererva.ui.components.Pill
+import ua.pererva.ui.components.Tag
 import ua.pererva.ui.theme.Duo
 import ua.pererva.ui.theme.Inter
 import ua.pererva.ui.theme.Kelly
@@ -190,10 +190,10 @@ fun CountdownHero(model: HeroModel, modifier: Modifier = Modifier, onLongPress: 
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Pill(model.tag, bg = on.copy(alpha = 0.14f), fg = on)
+                Tag(model.tag, fg = on.copy(alpha = 0.8f))
                 if (model.note.isNotBlank()) {
-                    Spacer(Modifier.size(6.dp))
-                    Pill(model.note, bg = Palette.orange, fg = Color.White)
+                    Spacer(Modifier.size(10.dp))
+                    Tag(model.note, fg = on, bg = on.copy(alpha = 0.14f))
                 }
                 Spacer(Modifier.weight(1f))
                 Text(

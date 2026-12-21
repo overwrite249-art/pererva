@@ -7,7 +7,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -40,15 +39,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Widgets
@@ -67,7 +64,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -79,10 +75,9 @@ import kotlinx.coroutines.delay
 import ua.pererva.data.ScheduleEngine
 import ua.pererva.data.Timetable
 import ua.pererva.data.TimetableStore
-import ua.pererva.ui.components.DriftingBlobs
 import ua.pererva.ui.components.PrimaryButton
 import ua.pererva.ui.components.SecondaryButton
-import ua.pererva.ui.components.StepDots
+import ua.pererva.ui.components.StepBars
 import ua.pererva.ui.components.WidgetPreview
 import ua.pererva.ui.components.bouncyClick
 import ua.pererva.ui.components.inspection
@@ -93,9 +88,9 @@ import ua.pererva.ui.importer.ImportController
 import ua.pererva.ui.importer.ImportPreview
 import ua.pererva.ui.importer.ImportState
 import ua.pererva.ui.importer.ScanningDocument
+import ua.pererva.ui.theme.Corner
 import ua.pererva.ui.theme.Ink
 import ua.pererva.ui.theme.Kelly
-import ua.pererva.ui.theme.Palette
 import ua.pererva.widget.ScheduleLine
 import ua.pererva.widget.SchoolWidgetProvider
 import ua.pererva.widget.WidgetState
@@ -136,29 +131,19 @@ fun SetupFlow(importer: ImportController, onPickPdf: () -> Unit, onDone: () -> U
     }
     BackHandler(enabled = step != Step.WELCOME) { back() }
 
-    val blobColors = when (step) {
-        Step.WELCOME -> listOf(Palette.sun.top, Palette.pink, Palette.mint.top)
-        Step.SOURCE -> listOf(Palette.sky.bottom, Palette.sun.bottom, Palette.lime.bottom)
-        Step.LESSONS -> listOf(Palette.mint.bottom, Palette.sky.top, Palette.pink)
-        Step.BELLS -> listOf(Palette.lemon.top, Palette.mint.top, Palette.sky.bottom)
-        Step.WIDGET -> listOf(Palette.lime.bottom, Palette.sun.top, Palette.crimson.bottom.copy(alpha = 0.6f))
-    }
-
     Box(Modifier.fillMaxSize().background(Ink.paper)) {
-        DriftingBlobs(blobColors)
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
             Row(
-                Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp),
+                Modifier.fillMaxWidth().height(56.dp).padding(start = 10.dp, end = 22.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AnimatedVisibility(step != Step.WELCOME, enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
-                    Box(
-                        Modifier.size(44.dp).bouncyClick { back() }.clip(CircleShape).background(Ink.card.copy(alpha = 0.8f)),
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад", tint = Ink.ink) }
+                    Box(Modifier.size(48.dp).bouncyClick { back() }, contentAlignment = Alignment.Center) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад", tint = Ink.ink)
+                    }
                 }
                 Spacer(Modifier.weight(1f))
-                StepDots(order.size, order.indexOf(step).coerceAtLeast(0), Modifier.padding(end = 10.dp))
+                StepBars(order.size, order.indexOf(step).coerceAtLeast(0))
             }
 
             AnimatedContent(
@@ -421,7 +406,7 @@ private fun SourceOptions(failed: ImportState.Failed?, onPickPdf: () -> Unit, on
                 Modifier
                     .fillMaxWidth()
                     .graphicsLayer { translationX = shake.value * density }
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(Corner.control)
                     .background(Ink.danger.copy(alpha = 0.09f))
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -437,21 +422,13 @@ private fun SourceOptions(failed: ImportState.Failed?, onPickPdf: () -> Unit, on
             Modifier
                 .staggerIn(2)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(Brush.verticalGradient(listOf(Palette.sun.top.copy(alpha = 0.35f), Ink.card)))
-                .border(1.dp, Ink.line, RoundedCornerShape(28.dp))
+                .clip(Corner.card)
+                .background(Ink.card)
                 .padding(20.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(46.dp).clip(CircleShape).background(Palette.sun.top), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Download, null, tint = Ink.ink)
-                }
-                Spacer(Modifier.width(14.dp))
-                Column {
-                    Text("Скачати з Нових знань", style = MaterialTheme.typography.titleLarge)
-                    Text("nz.ua · один PDF на весь рік", style = MaterialTheme.typography.labelMedium, color = Ink.soft)
-                }
-            }
+            Text("Скачати з Нових знань", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(2.dp))
+            Text("nz.ua · один PDF на весь рік", style = MaterialTheme.typography.labelMedium, color = Ink.soft)
             Spacer(Modifier.height(12.dp))
             Text(
                 "Уроки, вчителі, кабінети й час дзвінків заповняться самі — і повторюватимуться щотижня.",
@@ -492,20 +469,18 @@ private fun SourceOptions(failed: ImportState.Failed?, onPickPdf: () -> Unit, on
                 .staggerIn(3)
                 .fillMaxWidth()
                 .bouncyClick(pressedScale = 0.97f, onClick = onManual)
-                .clip(RoundedCornerShape(28.dp))
-                .background(Ink.card)
-                .border(1.dp, Ink.line, RoundedCornerShape(28.dp))
-                .padding(20.dp),
+                .clip(Corner.card)
+                .border(1.dp, Ink.line, Corner.card)
+                .padding(horizontal = 20.dp, vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(46.dp).clip(CircleShape).background(Palette.mint.top.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.EditNote, null, tint = Ink.ink)
-            }
-            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text("Заповнити вручну", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(2.dp))
                 Text("Уроки на кожен день, потім дзвінки", style = MaterialTheme.typography.labelMedium, color = Ink.soft)
             }
+            Spacer(Modifier.width(12.dp))
+            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = Ink.soft)
         }
     }
 }
@@ -513,10 +488,7 @@ private fun SourceOptions(failed: ImportState.Failed?, onPickPdf: () -> Unit, on
 @Composable
 private fun HowToLine(n: Int, text: String) {
     Row(verticalAlignment = Alignment.Top) {
-        Box(Modifier.size(22.dp).clip(CircleShape).background(Ink.ink), contentAlignment = Alignment.Center) {
-            Text("$n", style = MaterialTheme.typography.labelSmall, color = Ink.onInk)
-        }
-        Spacer(Modifier.width(10.dp))
+        Text("$n", style = MaterialTheme.typography.labelLarge, color = Ink.accent, modifier = Modifier.width(22.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }
@@ -558,8 +530,6 @@ internal fun WidgetStep(tt: Timetable, onDone: () -> Unit) {
             ) to "25хв"
         }
     }
-    val inf = rememberInfiniteTransition(label = "w")
-    val bob by inf.animateFloat(-1f, 1f, infiniteRepeatable(tween(2200), RepeatMode.Reverse), label = "bob")
     val pinned = widgets > 0
 
     StepPage(
@@ -580,27 +550,15 @@ internal fun WidgetStep(tt: Timetable, onDone: () -> Unit) {
             }
         },
     ) {
-        val density = LocalDensity.current
-        WidgetPreview(
-            preview.first, preview.second,
-            Modifier
-                .staggerIn(2)
-                .graphicsLayer {
-                    translationY = bob * with(density) { 6.dp.toPx() }
-                    rotationZ = bob * 0.8f
-                    shadowElevation = with(density) { 20.dp.toPx() }
-                    shape = RoundedCornerShape(28.dp)
-                    clip = true
-                },
-        )
+        WidgetPreview(preview.first, preview.second, Modifier.staggerIn(2).clip(RoundedCornerShape(28.dp)))
         Spacer(Modifier.height(22.dp))
         AnimatedContent(pinned, label = "pinned") { ok ->
             if (ok) {
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.duoGreen.copy(alpha = 0.14f)).padding(14.dp),
+                    Modifier.fillMaxWidth().clip(Corner.control).background(Ink.card).padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.CheckCircle, null, tint = Palette.duoGreen)
+                    Icon(Icons.Rounded.CheckCircle, null, tint = Ink.accent)
                     Spacer(Modifier.width(10.dp))
                     Text("Віджет уже на головному екрані", style = MaterialTheme.typography.titleSmall)
                 }

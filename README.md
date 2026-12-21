@@ -65,10 +65,10 @@ Requires **Android 6.0+ (API 23)** and targets Android 15 (API 35). Android 14 i
 4. **«Заповни розклад дзвінків»** (fill in the bell times). This step appears **only if you didn't import from nz.ua**, because the PDF already contains the bells. It is pre-filled with the bell times from the nz.ua PDF (8:15–9:00 … 15:35–16:20). Tap any time to change it, or use «Заповнити автоматично» (fill automatically): first bell, lesson length, break length, and the long break.
 5. **Widget:** a live preview of your widget and a one-tap **«Додати віджет»** (add widget) button, which pins it to the home screen on Android 8+.
 
-The background is made of soft colour blobs that drift and change colour on every step. Steps slide and scale between each other, and buttons have a springy press.
+The background is plain dark paper, and the bars in the top corner show which step you are on. Steps slide and scale between each other, and buttons have a springy press.
 
 ### Home screen
-- **Зараз (Now):** the countdown card, then today's timeline. The current lesson is outlined and has a live progress bar, past lessons are faded, and breaks sit between them. After school it shows the next school day.
+- **Зараз (Now):** the countdown card, then today's timeline. The day is one rail, solid along a lesson and dotted along a break. The part already behind you is yellow and a dot marks «now», moving down as the lesson or the break runs out. Past lessons are faded. After school it shows the next school day.
 - **Уроки (Lessons):** edit lessons for any weekday.
 - **Дзвінки (Bells):** edit the bell times. Breaks between bells are labelled, and overlapping bells are highlighted in red.
 - The **⋯ menu** has: re-import from nz.ua, add the widget, a timer demo, and run setup again.
@@ -140,8 +140,8 @@ app/src/main/java/ua/pererva/
     ├── countdown/CountdownHero.kt  the animated countdown (Canvas, per-frame clock)
     ├── editors/                  LessonsEditor, BellsEditor (+ time picker, generator)
     ├── importer/                 import state machine, scanning animation, preview
-    ├── components/               buttons, drifting blobs, odometer digits, confetti, widget preview
-    └── theme/Theme.kt            paper/ink palette + widget gradients; Kelly Slab + Inter
+    ├── components/               buttons, tags, step bars, odometer digits, confetti, widget preview
+    └── theme/Theme.kt            paper/ink palette + widget gradients; corner radii; Kelly Slab + Inter
 ```
 
 Stack: Kotlin 2.0, Jetpack Compose (BOM 2024.12), Material 3 (used only for sheets, dialogs and the time picker; all other UI is custom), PdfBox-Android, and core-library desugaring for `java.time` on API 23–25.
