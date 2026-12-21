@@ -125,15 +125,52 @@ class SchoolWidgetProvider : AppWidgetProvider() {
             val remaining = (state as? WidgetState.Countdown)?.let { Duration.between(now, it.endsAt) }
             val useChrono = remaining != null && liveSeconds
 
-            return RemoteViews(context.packageName, R.layout.widget_card).apply {
-                val bg = when (state) {
-                    is WidgetState.Countdown -> state.theme.background
-                    is WidgetState.NoLessons -> WidgetTheme.NO_LESSONS.background
+            val design = when (state) {
+                is WidgetState.Countdown -> state.theme
+                is WidgetState.NoLessons -> WidgetTheme.NO_LESSONS
+            }
+            return RemoteViews(context.packageName, design.layout).apply {
+                setImageViewResource(R.id.bg, design.widgetBg)
+                // The owl's box, in widget px (the card is fitCenter-ed inside the widget).
+                val ox = (wPx - cardW) / 2f
+                val oy = (hPx - cardH) / 2f
+                val b = design.owlBox
+                setViewPadding(
+                    R.id.owl_box,
+                    (ox + b[0] * k).toInt(), (oy + b[1] * k).toInt(),
+                    (wPx - ox - b[2] * k).toInt().coerceAtLeast(0), (hPx - oy - b[3] * k).toInt().coerceAtLeast(0),
+                )
+                // Wavy title for the fixed titles ("Перерва", "До уроків", "Немає уроків").
+                val titleAnim = when {
+                    state is WidgetState.NoLessons && state.title == "Немає уроків" -> R.id.title_free
+                    state is WidgetState.Countdown && design == WidgetTheme.BREAK && state.title == "Перерва" -> R.id.title_break
+                    state is WidgetState.Countdown && design == WidgetTheme.BREAK && state.title == "До уроків" -> R.id.title_before
+                    else -> 0
                 }
-                setImageViewResource(R.id.bg, bg)
+                if (titleAnim != 0) {
+                    val tb = TITLE_BOXES.getValue(titleAnim)
+                    setViewVisibility(titleAnim, View.VISIBLE)
+                    setViewPadding(
+                        R.id.title_box,
+                        (ox + tb[0] * k).toInt(), (oy + tb[1] * k).toInt(),
+                        (wPx - ox - tb[2] * k).toInt().coerceAtLeast(0), (hPx - oy - tb[3] * k).toInt().coerceAtLeast(0),
+                    )
+                }
+                val flip = state is WidgetState.Countdown
+                if (state is WidgetState.Countdown) {
+                    val nb = WidgetRenderer.NEXT_BOX
+                    setViewPadding(
+                        R.id.next_box,
+                        (ox + nb[0] * k).toInt(), (oy + nb[1] * k).toInt(),
+                        (wPx - ox - nb[2] * k).toInt().coerceAtLeast(0), (hPx - oy - nb[3] * k).toInt().coerceAtLeast(0),
+                    )
+                    setImageViewBitmap(R.id.next_a, WidgetRenderer.renderLine(context, state.next, cardW.toInt()))
+                    setImageViewBitmap(R.id.next_b, WidgetRenderer.renderLine(context, state.next2, cardW.toInt()))
+                }
                 val textBmp = WidgetRenderer.render(
                     context, state, cardW.toInt(),
                     timerText = if (remaining != null && !useChrono) formatMinutes(remaining!!) else null,
+                    animatedTitle = titleAnim != 0, flippedNext = flip,
                 )
                 setImageViewBitmap(R.id.text, textBmp)
 
@@ -167,6 +204,13 @@ class SchoolWidgetProvider : AppWidgetProvider() {
                 setOnClickPendingIntent(R.id.root, openAppIntent(context))
             }
         }
+
+        /** Boxes of the wavy titles, Figma px (from tools/gen_title_frames.py). */
+        private val TITLE_BOXES = mapOf(
+            R.id.title_break to floatArrayOf(29f, 13f, 218.9f, 88.1f),
+            R.id.title_before to floatArrayOf(29f, 13f, 251.2f, 87.2f),
+            R.id.title_free to floatArrayOf(29f, 13.0f, 337.9f, 88.1f),
+        )
 
         private val BELLS = listOf(R.id.fx_bell_calm, R.id.fx_bell_easy, R.id.fx_bell_soon, R.id.fx_bell_now)
 

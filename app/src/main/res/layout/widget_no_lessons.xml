@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scales to whatever size the launcher gives the widget.
+     Both images are 703:395 (the Figma frame) and fitCenter, so they always line up:
+       bg   – the Figma art (gradient + mascot, rounded corners baked in)
+       text – an alpha-only bitmap with all the text, drawn in code with Kelly Slab + Inter
+     The live seconds are a Chronometer centred on its Figma spot: timer_box gets padding (computed
+     in code) that makes its content area symmetric around that spot, and the Chronometer is
+     gravity=center inside it, so the timer stays centred whatever its width. -->
+<!-- Widget layout for the no_lessons design (generated from widget_card.xml by tools/gen_owl_frames.py's layout step).
+     One layout per design so the launcher only loads that design's owl frames. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:src="@drawable/wbg_no_lessons"
+        android:contentDescription="@null" />
+
+    <!-- The owl, animated: an animation-list played by an indeterminate ProgressBar (see below).
+         owl_box gets padding so its content area is exactly the owl's box in the card. -->
+    <FrameLayout
+        android:id="@+id/owl_box"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <ProgressBar
+            android:id="@+id/owl"
+            style="@android:style/Widget.ProgressBar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminateOnly="true"
+            android:indeterminateDrawable="@drawable/owl_no_lessons"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:maxWidth="4000dp"
+            android:maxHeight="4000dp" />
+    </FrameLayout>
+
+    <ImageView
+        android:id="@+id/text"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:contentDescription="@null" />
+
+    <!-- Wavy title: letters hop in turn (pre-rendered frames, tools/gen_title_frames.py). -->
+    <FrameLayout
+        android:id="@+id/title_box"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <ProgressBar
+            android:id="@+id/title_free"
+            style="@android:style/Widget.ProgressBar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminateOnly="true"
+            android:indeterminateDrawable="@drawable/ttl_free"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:maxWidth="4000dp"
+            android:maxHeight="4000dp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- Animated layers. RemoteViews can't run animations, but an indeterminate ProgressBar plays its
+         animation-list by itself, on every launcher, with no app code running (no battery cost).
+         fx_card: sparkles in card coordinates (padding = the fitCenter letterbox).
+         fx_bell: a square next to the timer (padding computed in code); the bell rings faster as the
+         bell gets closer, so the animation itself tells you how much is left. -->
+    <FrameLayout
+        android:id="@+id/fx_card"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <ProgressBar
+            android:id="@+id/fx_break"
+            style="@android:style/Widget.ProgressBar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminateOnly="true"
+            android:indeterminateDrawable="@drawable/fx_break"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:maxWidth="4000dp"
+            android:maxHeight="4000dp"
+            android:visibility="gone" />
+        <ProgressBar
+            android:id="@+id/fx_free"
+            style="@android:style/Widget.ProgressBar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminateOnly="true"
+            android:indeterminateDrawable="@drawable/fx_free"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:maxWidth="4000dp"
+            android:maxHeight="4000dp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/fx_bell"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <ProgressBar
+            android:id="@+id/fx_bell_calm"
+            style="@android:style/Widget.ProgressBar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminateOnly="true"
+            android:indeterminateDrawable="@drawable/fx_bell_calm"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:maxWidth="4000dp"
+            android:maxHeight="4000dp"
+            android:visibility="gone" />
+        <ProgressBar
+            android:id="@+id/fx_bell_easy"
+            style="@android:style/Widget.ProgressBar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminateOnly="true"
+            android:indeterminateDrawable="@drawable/fx_bell_easy"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:maxWidth="4000dp"
+            android:maxHeight="4000dp"
+            android:visibility="gone" />
+        <ProgressBar
+            android:id="@+id/fx_bell_soon"
+            style="@android:style/Widget.ProgressBar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminateOnly="true"
+            android:indeterminateDrawable="@drawable/fx_bell_soon"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:maxWidth="4000dp"
+            android:maxHeight="4000dp"
+            android:visibility="gone" />
+        <ProgressBar
+            android:id="@+id/fx_bell_now"
+            style="@android:style/Widget.ProgressBar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminateOnly="true"
+            android:indeterminateDrawable="@drawable/fx_bell_now"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:maxWidth="4000dp"
+            android:maxHeight="4000dp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/timer_box"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <Chronometer
+            android:id="@+id/timer_live"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:countDown="true"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="#000000"
+            android:textSize="40sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </FrameLayout>
+</FrameLayout>

@@ -32,6 +32,10 @@ import ua.pererva.ui.theme.Inter
 import ua.pererva.ui.theme.Kelly
 import ua.pererva.widget.WidgetRenderer
 import ua.pererva.widget.WidgetState
+import ua.pererva.widget.WidgetTheme
+import android.graphics.drawable.AnimationDrawable
+import android.widget.ImageView
+import androidx.compose.ui.viewinterop.AndroidView
 
 /**
  * Pixel-faithful Compose copy of the home-screen widget (Figma frame 703×395),
@@ -48,7 +52,8 @@ fun WidgetPreview(state: WidgetState, timer: String, modifier: Modifier = Modifi
 
         when (state) {
             is WidgetState.Countdown -> {
-                Image(painterResource(state.theme.background), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                Image(painterResource(state.theme.widgetBg), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                AnimatedOwl(state.theme, k)
                 // Same idea as autoSizeText on the real widget: long lesson names shrink to fit.
                 val titleSize = if (state.title.length <= 8) 50f else maxOf(24f, 50f * 8.5f / state.title.length)
                 Text(
@@ -97,7 +102,8 @@ fun WidgetPreview(state: WidgetState, timer: String, modifier: Modifier = Modifi
                 }
             }
             is WidgetState.NoLessons -> {
-                Image(painterResource(ua.pererva.R.drawable.bg_no_lessons), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                Image(painterResource(WidgetTheme.NO_LESSONS.widgetBg), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                AnimatedOwl(WidgetTheme.NO_LESSONS, k)
                 Text(state.title, Modifier.offset(px(33f), px(26f)), style = TextStyle(fontFamily = Kelly, fontSize = sp(50f), color = black))
                 Text(
                     state.subtitle, Modifier.offset(px(33f), px(91f)).width(px(330f)),
@@ -118,4 +124,29 @@ fun WidgetPreview(state: WidgetState, timer: String, modifier: Modifier = Modifi
             }
         }
     }
+}
+
+/** The same owl animation as on the home-screen widget, placed in its box ([WidgetTheme.owlBox]). */
+@Composable
+private fun AnimatedOwl(theme: WidgetTheme, k: Dp) {
+    val anim = when (theme) {
+        WidgetTheme.BREAK -> ua.pererva.R.drawable.owl_break
+        WidgetTheme.NO_LESSONS -> ua.pererva.R.drawable.owl_no_lessons
+        WidgetTheme.LESSON_42 -> ua.pererva.R.drawable.owl_lesson_42
+        WidgetTheme.LESSON_25 -> ua.pererva.R.drawable.owl_lesson_25
+        WidgetTheme.LESSON_15 -> ua.pererva.R.drawable.owl_lesson_15
+        WidgetTheme.LESSON_5 -> ua.pererva.R.drawable.owl_lesson_5
+    }
+    val b = theme.owlBox
+    AndroidView(
+        factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.FIT_XY } },
+        update = { v ->
+            if (v.tag != anim) {
+                v.tag = anim
+                v.setImageResource(anim)
+                (v.drawable as? AnimationDrawable)?.start()
+            }
+        },
+        modifier = Modifier.offset(k * b[0], k * b[1]).width(k * (b[2] - b[0])).height(k * (b[3] - b[1])),
+    )
 }
