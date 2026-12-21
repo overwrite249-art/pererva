@@ -2,15 +2,9 @@ package ua.pererva.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,7 +13,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -37,8 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -48,9 +40,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import ua.pererva.ui.theme.Corner
 import ua.pererva.ui.theme.Ink
-import kotlin.math.cos
-import kotlin.math.sin
 
 /** Clickable with a springy "press-in" instead of a ripple. */
 fun Modifier.bouncyClick(enabled: Boolean = true, pressedScale: Float = 0.95f, onClick: () -> Unit): Modifier = composed {
@@ -95,34 +86,36 @@ fun PrimaryButton(
     container: Color = Ink.accent,
     content: Color = Ink.onInk,
 ) {
-    val bg by animateColorAsState(if (enabled) container else Ink.faint.copy(alpha = 0.5f), label = "btn")
+    // Disabled is a quiet, opaque surface: it should read as "not yet", not as a faded yellow.
+    val bg by animateColorAsState(if (enabled) container else Ink.chip, label = "btn")
+    val fg by animateColorAsState(if (enabled) content else Ink.faint, label = "btnfg")
     Row(
-        modifier = modifier
-            .height(58.dp)
+        modifier
+            .height(56.dp)
             .bouncyClick(enabled = enabled, onClick = onClick)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(Corner.control)
             .background(bg)
             .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = content, modifier = Modifier.size(20.dp))
+            Icon(icon, null, tint = fg, modifier = Modifier.size(20.dp))
             Box(Modifier.width(10.dp))
         }
-        Text(text, style = MaterialTheme.typography.labelLarge, color = content)
+        Text(text, style = MaterialTheme.typography.labelLarge, color = fg)
     }
 }
 
+/** The second choice next to a [PrimaryButton]: an outline only, so the yellow one stays the loudest. */
 @Composable
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null) {
     Row(
-        modifier = modifier
-            .height(58.dp)
+        modifier
+            .height(56.dp)
             .bouncyClick(onClick = onClick)
-            .clip(RoundedCornerShape(20.dp))
-            .background(Ink.card)
-            .border(1.5.dp, Ink.line, RoundedCornerShape(20.dp))
+            .clip(Corner.control)
+            .border(1.dp, Ink.line, Corner.control)
             .padding(horizontal = 22.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -135,52 +128,37 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
     }
 }
 
+/**
+ * A short label: "УРОК 3 З 7", "ЗАРАЗ", a lesson note. Plain small caps by default. Pass [bg] only
+ * when the label sits on a busy surface or is itself the thing to press; it then gets a small
+ * squared plate, never a capsule.
+ */
 @Composable
-fun Pill(text: String, modifier: Modifier = Modifier, bg: Color = Ink.chip, fg: Color = Ink.ink) {
+fun Tag(text: String, modifier: Modifier = Modifier, fg: Color = Ink.soft, bg: Color = Color.Transparent) {
+    val plain = bg == Color.Transparent
     Box(
         modifier
-            .clip(RoundedCornerShape(50))
+            .clip(Corner.tag)
             .background(bg)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = if (plain) 0.dp else 8.dp, vertical = if (plain) 0.dp else 4.dp),
     ) {
         Text(text, style = MaterialTheme.typography.labelSmall, color = fg, maxLines = 1)
     }
 }
 
 /**
- * Slow-drifting soft colour blobs on paper — the light, airy background of the setup screens.
- * Colours animate when the step changes.
+ * Progress of the setup flow: one bar per step. Done steps are ink, the current one fills with the
+ * accent, the ones ahead are a hairline.
  */
 @Composable
-fun DriftingBlobs(colors: List<Color>, modifier: Modifier = Modifier) {
-    val c0 by animateColorAsState(colors[0], tween(900), label = "b0")
-    val c1 by animateColorAsState(colors[1], tween(900), label = "b1")
-    val c2 by animateColorAsState(colors[2], tween(900), label = "b2")
-    val t by rememberInfiniteTransition(label = "blobs").animateFloat(
-        0f, (2 * Math.PI).toFloat(),
-        infiniteRepeatable(tween(26_000, easing = LinearEasing), RepeatMode.Restart), label = "t",
-    )
-    Canvas(modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        fun blob(c: Color, cx: Float, cy: Float, r: Float) = drawCircle(
-            Brush.radialGradient(listOf(c.copy(alpha = 0.16f), c.copy(alpha = 0f)), Offset(cx, cy), r),
-            radius = r, center = Offset(cx, cy),
-        )
-        blob(c0, w * (0.15f + 0.10f * cos(t)), h * (0.12f + 0.05f * sin(t * 2)), w * 0.75f)
-        blob(c1, w * (0.95f + 0.08f * sin(t)), h * (0.42f + 0.07f * cos(t)), w * 0.70f)
-        blob(c2, w * (0.25f + 0.12f * sin(t + 1f)), h * (0.92f + 0.04f * cos(t * 2)), w * 0.80f)
-    }
-}
-
-/** Segmented progress for the setup flow. */
-@Composable
-fun StepDots(count: Int, current: Int, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+fun StepBars(count: Int, current: Int, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         repeat(count) { i ->
-            val w by animateFloatAsState(if (i == current) 28f else 8f, spring(dampingRatio = 0.6f, stiffness = 300f), label = "dot")
-            val c by animateColorAsState(if (i <= current) Ink.ink else Ink.ink.copy(alpha = 0.15f), label = "dotc")
-            Box(Modifier.height(8.dp).width(w.dp).clip(RoundedCornerShape(50)).background(c))
+            val fill by animateFloatAsState(if (i <= current) 1f else 0f, tween(320), label = "bar")
+            val c by animateColorAsState(if (i == current) Ink.accent else Ink.ink, tween(320), label = "barc")
+            Box(Modifier.width(22.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Ink.line)) {
+                Box(Modifier.fillMaxWidth(fill).fillMaxHeight().background(c))
+            }
         }
     }
 }
@@ -188,4 +166,10 @@ fun StepDots(count: Int, current: Int, modifier: Modifier = Modifier) {
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(text.uppercase(), style = MaterialTheme.typography.labelSmall, color = Ink.soft, modifier = modifier.fillMaxWidth())
+}
+
+/** A one-pixel rule between rows of a list. */
+@Composable
+fun Hairline(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(1.dp).background(Ink.line))
 }
