@@ -70,7 +70,30 @@ object WidgetRenderer {
      * @param widthPx bitmap width; height follows the 703:395 ratio
      * @param timerText drawn in the timer spot when the live Chronometer can't be used (API < 24)
      */
-    fun render(context: Context, state: WidgetState, widthPx: Int, timerText: String?): Bitmap {
+    /** Slot of the "наступний" line (left, top, right, bottom), Figma px. */
+    val NEXT_BOX = floatArrayOf(33f, 89f, 248f, 121f)
+
+    /** One line for the widget's flipping "наступний" slot ([NEXT_BOX]), alpha-only. */
+    fun renderLine(context: Context, s: String, cardWidthPx: Int): Bitmap {
+        fonts(context)
+        val k = cardWidthPx.coerceIn(200, 1100) / FRAME_W
+        val bw = ((NEXT_BOX[2] - NEXT_BOX[0]) * k).roundToInt().coerceAtLeast(1)
+        val bh = ((NEXT_BOX[3] - NEXT_BOX[1]) * k).roundToInt().coerceAtLeast(1)
+        val bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ALPHA_8)
+        val c = Canvas(bmp)
+        c.scale(k, k)
+        text(c, s, inter!!, 20f, 0f, 91f - NEXT_BOX[1], NEXT_BOX[2] - NEXT_BOX[0])
+        return bmp
+    }
+
+    /**
+     * @param animatedTitle the title is drawn by the layout's wavy-title animation instead
+     * @param flippedNext the "наступний" line is drawn by the layout's ViewFlipper instead
+     */
+    fun render(
+        context: Context, state: WidgetState, widthPx: Int, timerText: String?,
+        animatedTitle: Boolean = false, flippedNext: Boolean = false,
+    ): Bitmap {
         fonts(context)
         val w = widthPx.coerceIn(200, 1100)
         val h = (w * FRAME_H / FRAME_W).roundToInt()
@@ -81,8 +104,8 @@ object WidgetRenderer {
 
         when (state) {
             is WidgetState.Countdown -> {
-                title(c, state.title, 33f, 26f, 215f)
-                text(c, state.next, inter!!, 20f, 33f, 91f, 215f)
+                if (!animatedTitle) title(c, state.title, 33f, 26f, 215f)
+                if (!flippedNext) text(c, state.next, inter!!, 20f, 33f, 91f, 215f)
                 text(c, state.teacher, inter!!, 20f, FRAME_W - 41f, 37f, 300f, alignRight = true)
                 var y = 212f
                 state.schedule.forEach { line ->
@@ -96,7 +119,7 @@ object WidgetRenderer {
                 }
             }
             is WidgetState.NoLessons -> {
-                fitText(c, state.title, kelly!!, 50f, 30f, 33f, 26f, 380f)
+                if (!animatedTitle) fitText(c, state.title, kelly!!, 50f, 30f, 33f, 26f, 380f)
                 text(c, state.subtitle, inter!!, 25f, 33f, 91f, 340f)
                 var y = 128f
                 state.lessons.take(9).forEach {

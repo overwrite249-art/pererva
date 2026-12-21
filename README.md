@@ -13,14 +13,20 @@ An Android app with a home-screen widget that shows how long is left until the n
 
 ## Download
 
-- **APK:** [**pererva-2.0.0.apk**](https://github.com/overwrite249-art/pererva/releases/download/v2.0.0/pererva.apk), from [Releases → v2.0.0](https://github.com/overwrite249-art/pererva/releases/tag/v2.0.0). Release build (R8-minified), signed with the new project key (see [Signing](#signing)).
+- **APK:** [**pererva-2.1.0.apk**](https://github.com/overwrite249-art/pererva/releases/download/v2.1.0/pererva.apk), from [Releases → v2.1.0](https://github.com/overwrite249-art/pererva/releases/tag/v2.1.0). Release build (R8-minified), signed with the new project key (see [Signing](#signing)).
 - Every push to `main` builds a release-signed APK through GitHub Actions (**Actions → Build APK → Artifacts**). Tags `v*` attach it to a GitHub Release.
 
-> **2.0.0 is signed with a new key.** Uninstall 1.x first (your timetable is kept only inside the app, so re-import the nz.ua PDF after installing).
+> **2.x is signed with a new key.** Uninstall 1.x first (2.1 installs over 2.0) (your timetable is kept only inside the app, so re-import the nz.ua PDF after installing).
 
 Requires **Android 6.0+ (API 23)** and targets Android 15 (API 35). Android 14 is supported.
 
 > If Android blocks the install: Settings → Apps → *your browser/file manager* → "Install unknown apps" → allow.
+
+## What's new in 2.1.0
+
+- **The owl moves.** Each widget design has its own animated owl, and the motion matches the time left: bored slow breathing with more than 30 minutes, sobbing at 20–30, bouncing at 10–20, jumping in the last 10, hovering on breaks, flying off after school. The owls were cut out of the Figma art (`tools/gen_owl_frames.py` also makes the owl-less backgrounds `wbg_*`), and each design has its own layout so the launcher only loads one owl's frames.
+- **Animated text.** «Перерва», «До уроків» and «Немає уроків» wave letter by letter (`tools/gen_title_frames.py`). The line under the lesson name flips every 3.5 s between «наступний: …» and «ще N уроків · до 14:40» (when school ends) (on breaks: the next lesson's room), with a slide-up `ViewFlipper`.
+- The in-app widget preview plays the same owl animation.
 
 ## What's new in 2.0.0
 
