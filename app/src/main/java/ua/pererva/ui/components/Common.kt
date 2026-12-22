@@ -37,16 +37,34 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import ua.pererva.ui.theme.Corner
 import ua.pererva.ui.theme.Ink
 
-/** Clickable with a springy "press-in" instead of a ripple. */
-fun Modifier.bouncyClick(enabled: Boolean = true, pressedScale: Float = 0.95f, onClick: () -> Unit): Modifier = composed {
+/**
+ * Clickable with a springy "press-in" instead of a ripple. [role] and [label] are for TalkBack
+ * («Кнопка. Натисніть двічі, щоб …»); a keyboard or D-pad focus gets a yellow outline.
+ */
+fun Modifier.bouncyClick(
+    enabled: Boolean = true,
+    pressedScale: Float = 0.95f,
+    role: Role? = Role.Button,
+    label: String? = null,
+    onClick: () -> Unit,
+): Modifier = composed {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed && enabled) pressedScale else 1f,
         animationSpec = spring(dampingRatio = 0.45f, stiffness = 700f),
@@ -54,7 +72,11 @@ fun Modifier.bouncyClick(enabled: Boolean = true, pressedScale: Float = 0.95f, o
     )
     this
         .graphicsLayer { scaleX = scale; scaleY = scale }
-        .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
+        .drawWithContent {
+            drawContent()
+            if (focused) drawRoundRect(Ink.accent, cornerRadius = CornerRadius(14.dp.toPx()), style = Stroke(2.dp.toPx()))
+        }
+        .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = role, onClickLabel = label, onClick = onClick)
 }
 
 /** Fades + slides an element in, [index] steps after the screen appears (staggered lists). */
@@ -91,11 +113,11 @@ fun PrimaryButton(
     val fg by animateColorAsState(if (enabled) content else Ink.faint, label = "btnfg")
     Row(
         modifier
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .bouncyClick(enabled = enabled, onClick = onClick)
             .clip(Corner.control)
             .background(bg)
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 24.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -103,7 +125,7 @@ fun PrimaryButton(
             Icon(icon, null, tint = fg, modifier = Modifier.size(20.dp))
             Box(Modifier.width(10.dp))
         }
-        Text(text, style = MaterialTheme.typography.labelLarge, color = fg)
+        Text(text, style = MaterialTheme.typography.labelLarge, color = fg, textAlign = TextAlign.Center)
     }
 }
 
@@ -112,11 +134,11 @@ fun PrimaryButton(
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null) {
     Row(
         modifier
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .bouncyClick(onClick = onClick)
             .clip(Corner.control)
             .border(1.dp, Ink.line, Corner.control)
-            .padding(horizontal = 22.dp),
+            .padding(horizontal = 22.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -129,7 +151,7 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
 }
 
 /**
- * A short label: "УРОК 3 З 7", "ЗАРАЗ", a lesson note. Plain small caps by default. Pass [bg] only
+ * A short label: «Урок 3 з 7», «зараз», a lesson note. Plain text by default. Pass [bg] only
  * when the label sits on a busy surface or is itself the thing to press; it then gets a small
  * squared plate, never a capsule.
  */
@@ -163,9 +185,10 @@ fun StepBars(count: Int, current: Int, modifier: Modifier = Modifier) {
     }
 }
 
+/** Heading of a block on a page. TalkBack can jump between these. */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), style = MaterialTheme.typography.labelSmall, color = Ink.soft, modifier = modifier.fillMaxWidth())
+    Text(text, style = MaterialTheme.typography.titleMedium, modifier = modifier.fillMaxWidth().semantics { heading() })
 }
 
 /** A one-pixel rule between rows of a list. */

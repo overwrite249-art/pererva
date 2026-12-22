@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,10 +49,18 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ua.pererva.data.plural
 import ua.pererva.ui.components.AnimatedDigits
+import ua.pererva.ui.components.LocalClock
 import ua.pererva.ui.components.Tag
+import ua.pererva.ui.components.reducedMotion
+import ua.pererva.ui.theme.Corner
 import ua.pererva.ui.theme.Duo
 import ua.pererva.ui.theme.Inter
 import ua.pererva.ui.theme.Kelly
@@ -122,15 +129,23 @@ private class HeroClock {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun CountdownHero(model: HeroModel, modifier: Modifier = Modifier, onLongPress: () -> Unit = {}, onClick: () -> Unit = {}) {
+fun CountdownHero(
+    model: HeroModel,
+    modifier: Modifier = Modifier,
+    ringHeight: Dp = 286.dp,
+    onLongPress: () -> Unit = {},
+    onClick: () -> Unit = {},
+) {
     val current by rememberUpdatedState(model)
+    val time = LocalClock.current
+    val calm = reducedMotion()
     val clock = remember {
         HeroClock().apply {
-            now = System.currentTimeMillis()
+            now = time()
             intensity = intensityFor(model.endMs - now, model.kind)
         }
     }
-    var nowSec by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
+    var nowSec by remember { mutableLongStateOf(time() / 1000) }
 
     LaunchedEffect(Unit) {
         var last = 0L
@@ -138,9 +153,9 @@ fun CountdownHero(model: HeroModel, modifier: Modifier = Modifier, onLongPress: 
             withFrameMillis { fm ->
                 val dt = if (last == 0L) 0f else ((fm - last) / 1000f).coerceAtMost(0.1f)
                 last = fm
-                val now = System.currentTimeMillis()
+                val now = time()
                 val rem = current.endMs - now
-                val i = intensityFor(rem, current.kind)
+                val i = if (calm) 0f else intensityFor(rem, current.kind)
                 clock.now = now
                 clock.intensity = i
                 clock.phase += dt * lerp(0.18f, 2.8f, i.pow(1.3f)) * 2f * PI.toFloat()
@@ -177,55 +192,66 @@ fun CountdownHero(model: HeroModel, modifier: Modifier = Modifier, onLongPress: 
                 translationY = (cos(t * 0.083f) * 0.6f + sin(t * 0.119f) * 0.4f) * amp * 0.6f
                 rotationZ = sin(t * 0.05f) * amp / 7.dp.toPx() * 1.2f
             }
-            .clip(RoundedCornerShape(36.dp))
+            .clip(Corner.hero)
             .background(Brush.verticalGradient(listOf(top, bottom)))
             .drawBehind { drawHeat(clock) }
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClick,
+                onClickLabel = if (model.demo) "вийти з демо" else null,
                 onLongClick = onLongPress,
+                onLongClickLabel = "запустити демо таймера",
             )
             .padding(horizontal = 22.dp, vertical = 20.dp),
     ) {
-        Column(Modifier.fillMaxWidth()) {
+        // White on crimson needs more ink than black on the light cards to stay readable.
+        val quiet = on.copy(alpha = if (on.red > 0.5f) 0.92f else 0.76f)
+        val density = LocalDensity.current
+        // Read out once a minute, not digit by digit every second.
+        val spoken = heroDescription(model, remainingMs)
+        Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Tag(model.tag, fg = on.copy(alpha = 0.8f))
+                Tag(model.tag, fg = quiet)
                 if (model.note.isNotBlank()) {
                     Spacer(Modifier.size(10.dp))
                     Tag(model.note, fg = on, bg = on.copy(alpha = 0.14f))
                 }
                 Spacer(Modifier.weight(1f))
                 Text(
-                    model.teacher, color = on.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall,
+                    model.teacher, color = quiet, style = MaterialTheme.typography.bodySmall,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp),
                 )
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
+            // The title follows the system text size, but only up to a point: it is already large.
+            val big = 34.sp * (density.fontScale.coerceAtMost(1.25f) / density.fontScale)
             Text(
                 model.title,
-                style = TextStyle(fontFamily = Kelly, fontSize = 34.sp, lineHeight = 36.sp, color = on),
+                style = TextStyle(fontFamily = Kelly, fontSize = big, lineHeight = big * 1.06f, color = on),
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             if (model.room.isNotBlank()) {
-                Text(model.room, color = on.copy(alpha = 0.7f), style = MaterialTheme.typography.bodyMedium)
+                Text(model.room, color = quiet, style = MaterialTheme.typography.bodyMedium)
             }
 
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(286.dp),
+                    .height(ringHeight),
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(Modifier.fillMaxSize()) {
                     clock.frame
-                    drawRing(clock, model, on)
+                    drawRing(clock, model, on, ringHeight / 286.dp)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     AnimatedDigits(
                         formatRemaining(remainingMs),
                         style = TextStyle(
-                            fontFamily = Inter, fontWeight = FontWeight.Black, fontSize = if (remainingMs >= 3_600_000) 46.sp else 60.sp,
+                            fontFamily = Inter, fontWeight = FontWeight.Black,
+                            // Sized from the ring, so the digits always fit inside it.
+                            fontSize = with(density) { (ringHeight * if (remainingMs >= 3_600_000) 0.16f else 0.21f).toSp() },
                             color = on, fontFeatureSettings = "tnum", letterSpacing = (-1.5).sp,
                         ),
                         modifier = Modifier.graphicsLayer {
@@ -247,7 +273,8 @@ fun CountdownHero(model: HeroModel, modifier: Modifier = Modifier, onLongPress: 
                             model.kind == HeroKind.BEFORE -> "до першого уроку"
                             else -> "до початку уроку"
                         },
-                        color = on.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium,
+                        color = quiet, style = MaterialTheme.typography.labelMedium.let { it.copy(fontSize = it.fontSize * (density.fontScale.coerceAtMost(1.2f) / density.fontScale)) },
+                        maxLines = 1,
                     )
                 }
             }
@@ -257,10 +284,31 @@ fun CountdownHero(model: HeroModel, modifier: Modifier = Modifier, onLongPress: 
                     model.nextLabel, color = on, style = MaterialTheme.typography.titleSmall,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                 )
-                Text(model.nextTime, color = on.copy(alpha = 0.75f), style = MaterialTheme.typography.titleSmall)
+                Text(model.nextTime, color = quiet, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 12.dp))
             }
         }
     }
+}
+
+/** «Українська мова, урок 3 з 7. До дзвінка 24 хвилини.» */
+fun heroDescription(model: HeroModel, remainingMs: Long): String {
+    val min = ((remainingMs + 59_999) / 60_000).toInt()
+    val left = if (remainingMs < 60_000) "менше хвилини" else hoursMinutesSpoken(min)
+    val to = when (model.kind) {
+        HeroKind.LESSON -> "До дзвінка"
+        HeroKind.BEFORE -> "До першого уроку"
+        HeroKind.BREAK -> "До початку уроку"
+    }
+    return listOf(model.title, model.room, "$to $left", model.nextLabel).filter { it.isNotBlank() }.joinToString(". ")
+}
+
+private fun hoursMinutesSpoken(minutes: Int): String {
+    val h = minutes / 60
+    val m = minutes % 60
+    return listOfNotNull(
+        ("$h " + plural(h, "година", "години", "годин")).takeIf { h > 0 },
+        ("$m " + plural(m, "хвилина", "хвилини", "хвилин")).takeIf { m > 0 || h == 0 },
+    ).joinToString(" ")
 }
 
 private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t.coerceIn(0f, 1f)
@@ -282,23 +330,24 @@ private fun DrawScope.drawHeat(clock: HeroClock) {
     }
 }
 
-private fun DrawScope.drawRing(clock: HeroClock, model: HeroModel, on: Color) {
+/** [k] scales the ring's margins and stroke with its size (1 = the full 286 dp ring). */
+private fun DrawScope.drawRing(clock: HeroClock, model: HeroModel, on: Color, k: Float) {
     val i = clock.intensity
     val now = clock.now
     val total = (model.endMs - model.startMs).coerceAtLeast(1)
     val rem = (model.endMs - now).coerceIn(0, total)
     val frac = rem.toFloat() / total
     val c = Offset(size.width / 2, size.height / 2)
-    val base = minOf(size.width, size.height) / 2f - 34.dp.toPx()
+    val base = minOf(size.width, size.height) / 2f - 34.dp.toPx() * k
     val breath = 1f + sin(clock.phase) * lerp(0.006f, 0.035f, i)
     val r = base * breath
 
     // Shockwaves — one per second once things get intense.
     if (i > 0.55f) {
         val p = 1f - (rem % 1000) / 1000f
-        val k = (i - 0.55f) / 0.45f
-        val waveR = r + p * lerp(30.dp.toPx(), 110.dp.toPx(), k)
-        drawCircle(on.copy(alpha = (1f - p) * 0.5f * k), waveR, c, style = Stroke(lerp(2.dp.toPx(), 5.dp.toPx(), k) * (1f - p)))
+        val power = (i - 0.55f) / 0.45f
+        val waveR = r + p * lerp(30.dp.toPx(), 110.dp.toPx(), power)
+        drawCircle(on.copy(alpha = (1f - p) * 0.5f * power), waveR, c, style = Stroke(lerp(2.dp.toPx(), 5.dp.toPx(), power) * (1f - p)))
     }
 
     // Minute-style tick marks; they light up one by one as seconds pass.
@@ -307,7 +356,7 @@ private fun DrawScope.drawRing(clock: HeroClock, model: HeroModel, on: Color) {
     for (t in 0 until ticks) {
         val a = (t / ticks.toFloat()) * 2f * PI.toFloat() - PI.toFloat() / 2f
         val lit = t == (60 - sec) % 60
-        val inner = r + 18.dp.toPx()
+        val inner = r + 18.dp.toPx() * k
         val len = if (t % 5 == 0) 7.dp.toPx() else 3.5.dp.toPx()
         drawLine(
             on.copy(alpha = if (lit) 0.9f else if (t % 5 == 0) 0.32f else 0.16f),
@@ -318,8 +367,9 @@ private fun DrawScope.drawRing(clock: HeroClock, model: HeroModel, on: Color) {
     }
 
     // Track
-    val stroke = 14.dp.toPx() * (1f + 0.22f * i * sin(clock.phase * 1.7f))
-    drawCircle(on.copy(alpha = 0.14f), r, c, style = Stroke(14.dp.toPx()))
+    val band = 14.dp.toPx() * k
+    val stroke = band * (1f + 0.22f * i * sin(clock.phase * 1.7f))
+    drawCircle(on.copy(alpha = 0.14f), r, c, style = Stroke(band))
 
     // Remaining-time arc. It gets wobbly, then properly unhinged, near the bell.
     val sweep = 360f * frac
@@ -355,16 +405,16 @@ private fun DrawScope.drawRing(clock: HeroClock, model: HeroModel, on: Color) {
     // Sparks orbiting the ring: more of them, faster and wilder, as intensity grows.
     val n = (i * 64).toInt()
     val burst = if (rem < 10_000) (1f - rem / 10_000f) else 0f
-    for (k in 0 until n) {
-        val dir = if (k % 2 == 0) 1f else -1f
-        val a = k * 2.39996f + clock.spin * dir * (0.45f + (k % 5) * 0.18f)
-        val orbit = r + 26.dp.toPx() + (k % 7) * 4.dp.toPx() +
-            sin(clock.phase + k) * lerp(0f, 16.dp.toPx(), i) + burst * (k % 9) * 9.dp.toPx()
+    for (j in 0 until n) {
+        val dir = if (j % 2 == 0) 1f else -1f
+        val a = j * 2.39996f + clock.spin * dir * (0.45f + (j % 5) * 0.18f)
+        val orbit = r + 26.dp.toPx() + (j % 7) * 4.dp.toPx() +
+            sin(clock.phase + j) * lerp(0f, 16.dp.toPx(), i) + burst * (j % 9) * 9.dp.toPx()
         val p = Offset(c.x + cos(a) * orbit, c.y + sin(a) * orbit)
-        val s = (1.4f + (k % 3)) * (0.7f + i) * 1.dp.toPx()
-        val twinkle = 0.55f + 0.45f * sin(clock.phase * 2f + k * 1.7f)
+        val s = (1.4f + (j % 3)) * (0.7f + i) * 1.dp.toPx()
+        val twinkle = 0.55f + 0.45f * sin(clock.phase * 2f + j * 1.7f)
         drawCircle(on.copy(alpha = (0.25f + 0.55f * i) * twinkle), s, p)
-        if (k % 4 == 0 && i > 0.6f) {
+        if (j % 4 == 0 && i > 0.6f) {
             drawCircle(Color.White.copy(alpha = 0.5f * twinkle * i), s * 0.5f, p)
         }
     }

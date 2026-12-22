@@ -316,7 +316,7 @@ class SchoolWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun canScheduleExact(context: Context): Boolean =
+        internal fun canScheduleExact(context: Context): Boolean =
             Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager(context).canScheduleExactAlarms()
 
         private fun isIgnoringBatteryOptimizations(context: Context): Boolean = runCatching {

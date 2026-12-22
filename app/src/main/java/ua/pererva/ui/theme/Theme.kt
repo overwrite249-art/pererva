@@ -25,8 +25,9 @@ object Ink {
     val card = Color(0xFF18181D)     // raised surfaces
     val ink = Color(0xFFF1EEE6)      // main text, selected chips
     val onInk = Color(0xFF0E0E11)    // text on [ink] / [accent] fills
-    val soft = Color(0xFF9D9AA4)
-    val faint = Color(0xFF5F5C66)
+    val soft = Color(0xFFABA8B2)     // second-level text, about 8:1 on [paper]
+    val faint = Color(0xFF86838E)    // third-level text; still 4.5:1 on [card], so it stays readable
+    val rail = Color(0xFF45434C)     // drawn lines that aren't text (the day rail, unchecked rings)
     val line = Color(0xFF2A2930)
     val chip = Color(0xFF232228)
     val danger = Color(0xFFFF4D5E)
@@ -35,10 +36,11 @@ object Ink {
 }
 
 /**
- * Corner radii. Three steps only, so surfaces read as one family instead of a pile of bubbles:
- * big blocks, things you press, and small labels.
+ * Corner radii. A few steps only, so surfaces read as one family instead of a pile of bubbles:
+ * the one coloured card, big blocks, things you press, and small labels.
  */
 object Corner {
+    val hero = RoundedCornerShape(28.dp)
     val card = RoundedCornerShape(20.dp)
     val control = RoundedCornerShape(14.dp)
     val tag = RoundedCornerShape(6.dp)
@@ -87,7 +89,7 @@ private val typography = Typography(
     // Tabular figures: these two styles show bell times, and columns of times should line up.
     labelLarge = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp, fontFeatureSettings = "tnum"),
     labelMedium = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum"),
-    labelSmall = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.08.em),
+    labelSmall = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 16.sp),
 )
 
 private val colors = darkColorScheme(

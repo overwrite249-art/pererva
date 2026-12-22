@@ -36,7 +36,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import ua.pererva.data.HomeworkStore
 import ua.pererva.data.TimetableStore
+import ua.pererva.reminders.BellReminders
 import ua.pererva.ui.components.PrimaryButton
 import ua.pererva.ui.components.SecondaryButton
 import ua.pererva.ui.home.HomeScreen
@@ -50,7 +52,7 @@ import ua.pererva.ui.theme.Ink
 /** Root: first-run setup, then the home screen. [incomingPdf] is a PDF shared/opened into the app. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PerervaApp(incomingPdf: Uri?, onIncomingHandled: () -> Unit) {
+fun PerervaApp(incomingPdf: Uri?, onIncomingHandled: () -> Unit, incomingTab: String? = null, onTabHandled: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val importer = remember { ImportController(context.applicationContext, scope) }
@@ -58,6 +60,10 @@ fun PerervaApp(incomingPdf: Uri?, onIncomingHandled: () -> Unit) {
     var celebrate by remember { mutableIntStateOf(0) }
     val stored by TimetableStore.timetable.collectAsState()
     val tt = stored ?: remember { TimetableStore.load(context) }
+    val tasks by HomeworkStore.items.collectAsState()
+    val homework = tasks ?: remember { HomeworkStore.load(context) }
+    val savedReminders by BellReminders.settings.collectAsState()
+    val reminders = savedReminders ?: remember { BellReminders.load(context) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importer.start(uri)
@@ -100,6 +106,17 @@ fun PerervaApp(incomingPdf: Uri?, onIncomingHandled: () -> Unit) {
                     onboarded = false
                 },
                 confettiTrigger = celebrate,
+                homework = homework,
+                onHomework = { HomeworkStore.save(context, it) },
+                reminders = reminders,
+                onReminders = { BellReminders.save(context, it) },
+                onRestore = {
+                    TimetableStore.save(context, it.timetable)
+                    HomeworkStore.save(context, it.homework)
+                    BellReminders.save(context, it.reminders)
+                },
+                incomingTab = incomingTab,
+                onTabHandled = onTabHandled,
             )
         }
     }
@@ -125,7 +142,7 @@ fun PerervaApp(incomingPdf: Uri?, onIncomingHandled: () -> Unit) {
                         PrimaryButton(
                             "Замінити мій розклад",
                             onClick = {
-                                TimetableStore.save(context, s.timetable)
+                                TimetableStore.save(context, s.timetable.keepingSpecialDaysOf(tt))
                                 importer.reset()
                                 celebrate++
                             },

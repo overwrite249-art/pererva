@@ -15,8 +15,8 @@ android {
         applicationId = "ua.pererva"
         minSdk = 23          // Android 6.0+ (java.time via core library desugaring)
         targetSdk = 35
-        versionCode = 9
-        versionName = "2.3.0"
+        versionCode = 10
+        versionName = "2.4.0"
     }
 
     // Release signing: put keystore.properties next to settings.gradle.kts (never commit it):
@@ -87,4 +87,6 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
 }

@@ -11,7 +11,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import ua.pererva.data.HomeworkStore
 import ua.pererva.data.TimetableStore
+import ua.pererva.reminders.BellReminders
 import ua.pererva.ui.PerervaApp
 import ua.pererva.ui.theme.PerervaTheme
 import ua.pererva.widget.SchoolWidgetProvider
@@ -19,6 +21,9 @@ import ua.pererva.widget.SchoolWidgetProvider
 class MainActivity : ComponentActivity() {
 
     private var incomingPdf by mutableStateOf<Uri?>(null)
+
+    /** The tab a notification asked for; the home screen opens it once and clears it. */
+    private var incomingTab by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,10 +33,20 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         TimetableStore.load(this)
-        if (savedInstanceState == null) incomingPdf = pdfFrom(intent)
+        HomeworkStore.load(this)
+        BellReminders.load(this)
+        if (savedInstanceState == null) {
+            incomingPdf = pdfFrom(intent)
+            incomingTab = intent?.getStringExtra(EXTRA_TAB)
+        }
         setContent {
             PerervaTheme {
-                PerervaApp(incomingPdf = incomingPdf, onIncomingHandled = { incomingPdf = null })
+                PerervaApp(
+                    incomingPdf = incomingPdf,
+                    onIncomingHandled = { incomingPdf = null },
+                    incomingTab = incomingTab,
+                    onTabHandled = { incomingTab = null },
+                )
             }
         }
     }
@@ -39,11 +54,13 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         pdfFrom(intent)?.let { incomingPdf = it }
+        intent.getStringExtra(EXTRA_TAB)?.let { incomingTab = it }
     }
 
     override fun onResume() {
         super.onResume()
         SchoolWidgetProvider.updateAll(this)
+        BellReminders.reschedule(this)   // also re-arms after a "force stop"
     }
 
     private fun pdfFrom(intent: Intent?): Uri? = when (intent?.action) {
@@ -54,5 +71,11 @@ class MainActivity : ComponentActivity() {
             @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM)
         }
         else -> null
+    }
+
+    companion object {
+        const val EXTRA_TAB = "tab"
+        const val TAB_NOW = "now"
+        const val TAB_HOMEWORK = "homework"
     }
 }
