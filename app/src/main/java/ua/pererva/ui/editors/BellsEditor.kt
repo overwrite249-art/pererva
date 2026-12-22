@@ -1,28 +1,24 @@
 package ua.pererva.ui.editors
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -41,20 +37,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ua.pererva.data.Bell
 import ua.pererva.data.ScheduleEngine
+import ua.pererva.ui.components.Stepper
+import ua.pererva.ui.components.TextAction
 import ua.pererva.ui.components.bouncyClick
 import ua.pererva.ui.components.staggerIn
+import ua.pererva.ui.theme.Corner
 import ua.pererva.ui.theme.Ink
-import ua.pererva.ui.theme.Palette
 import java.time.Duration
 import java.time.LocalTime
 
 private data class Editing(val index: Int, val isStart: Boolean)
 
 /** Bell schedule: tap a time to change it; breaks are shown between lessons. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BellsEditor(bells: List<Bell>, onChange: (List<Bell>) -> Unit, modifier: Modifier = Modifier) {
     var editing by remember { mutableStateOf<Editing?>(null) }
@@ -62,18 +63,14 @@ fun BellsEditor(bells: List<Bell>, onChange: (List<Bell>) -> Unit, modifier: Mod
 
     Column(modifier) {
         Row(
-            Modifier
-                .bouncyClick { generator = true }
-                .clip(RoundedCornerShape(14.dp))
-                .background(Ink.chip)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+            Modifier.heightIn(min = 48.dp).bouncyClick { generator = true }.padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(16.dp), tint = Ink.ink)
-            Spacer(Modifier.width(8.dp))
-            Text("Заповнити автоматично", style = MaterialTheme.typography.labelLarge)
+            Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(18.dp), tint = Ink.accent)
+            Spacer(Modifier.width(10.dp))
+            Text("Заповнити автоматично", style = MaterialTheme.typography.labelLarge, color = Ink.accent)
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(6.dp))
 
         bells.forEachIndexed { i, bell ->
             if (i > 0) {
@@ -90,23 +87,21 @@ fun BellsEditor(bells: List<Bell>, onChange: (List<Bell>) -> Unit, modifier: Mod
         }
 
         Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            RoundAction(Icons.Rounded.Add, "Додати урок") {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            TextAction("Додати дзвінок", onClick = {
                 val last = bells.lastOrNull()
                 val len = last?.minutes?.takeIf { it in 20..90 } ?: 45L
                 val start = last?.end?.plusMinutes(10) ?: LocalTime.of(8, 30)
                 onChange(bells + Bell(start, start.plusMinutes(len)))
-            }
-            AnimatedVisibility(bells.size > 1, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                RoundAction(Icons.Rounded.Remove, "Прибрати останній") { onChange(bells.dropLast(1)) }
-            }
+            })
+            if (bells.size > 1) TextAction("Прибрати останній", onClick = { onChange(bells.dropLast(1)) }, color = Ink.soft)
         }
     }
 
     editing?.let { e ->
         val bell = bells[e.index]
         TimeDialog(
-            title = "Урок ${e.index + 1} · " + if (e.isStart) "початок" else "кінець",
+            title = "${e.index + 1}-й урок, " + if (e.isStart) "початок" else "кінець",
             initial = if (e.isStart) bell.start else bell.end,
             onDismiss = { editing = null },
             onPick = { t ->
@@ -125,77 +120,52 @@ fun BellsEditor(bells: List<Bell>, onChange: (List<Bell>) -> Unit, modifier: Mod
 @Composable
 private fun BreakLabel(minutes: Long) {
     val bad = minutes < 0
-    Row(Modifier.padding(start = 30.dp).height(26.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(2.dp).height(26.dp).background(if (bad) Ink.danger else Ink.line))
-        Spacer(Modifier.width(12.dp))
+    Row(Modifier.padding(start = 40.dp).heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             when {
-                bad -> "уроки накладаються!"
+                bad -> "уроки накладаються, перевір час"
                 minutes == 0L -> "без перерви"
-                minutes >= 20 -> "велика перерва · $minutes хв"
-                else -> "перерва · $minutes хв"
+                minutes >= 20 -> "велика перерва, $minutes хв"
+                else -> "перерва, $minutes хв"
             },
             style = MaterialTheme.typography.labelMedium,
-            color = if (bad) Ink.danger else Ink.soft,
+            color = if (bad) Ink.danger else if (minutes >= 20) Ink.soft else Ink.faint,
         )
     }
 }
 
+/** Two time plates on one line. The plates are the thing to press, so they are the only filled shapes. */
 @Composable
 private fun BellRow(number: Int, bell: Bell, modifier: Modifier, onStart: () -> Unit, onEnd: () -> Unit) {
     val wrong = !bell.end.isAfter(bell.start)
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Ink.card)
-            .border(1.dp, if (wrong) Ink.danger else Ink.line, RoundedCornerShape(20.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(34.dp).clip(CircleShape).background(Ink.ink), contentAlignment = Alignment.Center) {
-            Text("$number", style = MaterialTheme.typography.titleSmall, color = Ink.onInk)
-        }
-        Spacer(Modifier.width(12.dp))
-        TimeChip(bell.start, onStart)
-        Text("  →  ", style = MaterialTheme.typography.titleMedium, color = Ink.faint)
-        TimeChip(bell.end, onEnd)
+    Row(modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("$number", style = MaterialTheme.typography.titleLarge, color = Ink.soft, modifier = Modifier.widthIn(min = 36.dp))
+        TimeChip(bell.start, "$number-й урок, початок", onStart)
+        Box(Modifier.width(18.dp), contentAlignment = Alignment.Center) { Text("–", style = MaterialTheme.typography.titleMedium, color = Ink.faint) }
+        TimeChip(bell.end, "$number-й урок, кінець", onEnd)
         Spacer(Modifier.weight(1f))
         Text(
-            if (wrong) "?" else "${bell.minutes} хв",
-            style = MaterialTheme.typography.labelMedium,
-            color = if (wrong) Ink.danger else Ink.soft,
+            if (wrong) "кінець раніше за початок" else "${bell.minutes} хв",
+            style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End,
+            color = if (wrong) Ink.danger else Ink.soft, modifier = Modifier.padding(start = 10.dp),
         )
     }
 }
 
+/** A time to press. [about] tells TalkBack which bell it is. */
 @Composable
-private fun TimeChip(time: LocalTime, onClick: () -> Unit) {
+fun TimeChip(time: LocalTime, about: String, onClick: () -> Unit) {
     Box(
         Modifier
-            .bouncyClick(onClick = onClick)
-            .clip(RoundedCornerShape(12.dp))
-            .background(Palette.sun.top.copy(alpha = 0.22f))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .heightIn(min = 48.dp)
+            .bouncyClick(label = "змінити час", onClick = onClick)
+            .semantics { contentDescription = "$about, ${ScheduleEngine.hm(time)}" }
+            .clip(Corner.control)
+            .background(Ink.chip)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Text("%02d:%02d".format(time.hour, time.minute), style = MaterialTheme.typography.titleMedium)
-    }
-}
-
-@Composable
-private fun RoundAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .bouncyClick(onClick = onClick)
-            .clip(RoundedCornerShape(16.dp))
-            .border(1.5.dp, Ink.line, RoundedCornerShape(16.dp))
-            .background(Ink.card)
-            .padding(horizontal = 14.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, Modifier.size(18.dp), tint = Ink.ink)
-        Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge)
+        Text("%02d:%02d".format(time.hour, time.minute), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
     }
 }
 
@@ -212,30 +182,19 @@ fun TimeDialog(title: String, initial: LocalTime, onDismiss: () -> Unit, onPick:
                 state = state,
                 colors = TimePickerDefaults.colors(
                     clockDialColor = Ink.chip,
-                    selectorColor = Ink.ink,
-                    timeSelectorSelectedContainerColor = Palette.sun.top,
+                    selectorColor = Ink.accent,
+                    clockDialSelectedContentColor = Ink.onInk,
+                    clockDialUnselectedContentColor = Ink.ink,
+                    timeSelectorSelectedContainerColor = Ink.accent,
                     timeSelectorUnselectedContainerColor = Ink.chip,
-                    timeSelectorSelectedContentColor = Ink.ink,
+                    timeSelectorSelectedContentColor = Ink.onInk,
+                    timeSelectorUnselectedContentColor = Ink.ink,
                 ),
             )
         },
-        confirmButton = { TextButton(onClick = { onPick(LocalTime.of(state.hour, state.minute)) }) { Text("Готово", color = Ink.ink) } },
+        confirmButton = { TextButton(onClick = { onPick(LocalTime.of(state.hour, state.minute)) }) { Text("Готово", color = Ink.accent) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Скасувати", color = Ink.soft) } },
     )
-}
-
-@Composable
-private fun Stepper(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Box(Modifier.size(34.dp).bouncyClick(onClick = onMinus).clip(CircleShape).background(Ink.chip), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Remove, null, Modifier.size(16.dp))
-        }
-        Text(value, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(70.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        Box(Modifier.size(34.dp).bouncyClick(onClick = onPlus).clip(CircleShape).background(Ink.chip), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Add, null, Modifier.size(16.dp))
-        }
-    }
 }
 
 /** Generates a whole bell schedule from a few numbers. */
@@ -263,10 +222,10 @@ private fun GeneratorDialog(onDismiss: () -> Unit, onApply: (List<Bell>) -> Unit
         containerColor = Ink.paper,
         title = { Text("Автозаповнення", style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column {
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Перший дзвінок", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    TimeChip(LocalTime.of(startMin / 60, startMin % 60)) { pickStart = true }
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Перший дзвінок", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    TimeChip(LocalTime.of(startMin / 60, startMin % 60), "Перший дзвінок") { pickStart = true }
                 }
                 Stepper("Уроків", "$count", { if (count > 1) count-- }, { if (count < 12) count++ })
                 Stepper("Урок", "$length хв", { if (length > 20) length -= 5 }, { if (length < 90) length += 5 })
@@ -275,12 +234,12 @@ private fun GeneratorDialog(onDismiss: () -> Unit, onApply: (List<Bell>) -> Unit
                 Stepper("Велика перерва", "$bigPause хв", { if (bigPause > 5) bigPause -= 5 }, { if (bigPause < 60) bigPause += 5 })
                 val b = build()
                 Text(
-                    "${ScheduleEngine.hm(b.first().start)} – ${ScheduleEngine.hm(b.last().end)}",
-                    style = MaterialTheme.typography.labelMedium, color = Ink.soft, modifier = Modifier.padding(top = 8.dp),
+                    "Уроки з ${ScheduleEngine.hm(b.first().start)} до ${ScheduleEngine.hm(b.last().end)}",
+                    style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp),
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onApply(build()) }) { Text("Застосувати", color = Ink.ink) } },
+        confirmButton = { TextButton(onClick = { onApply(build()) }) { Text("Застосувати", color = Ink.accent) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Скасувати", color = Ink.soft) } },
     )
     if (pickStart) {

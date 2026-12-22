@@ -5,4 +5,8 @@
     <string name="widget_description">Скільки лишилось до кінця уроку чи перерви</string>
     <string name="no_lessons">Немає уроків</string>
     <string name="next_schedule">Наступний розклад</string>
+    <string name="channel_bells">Дзвінки</string>
+    <string name="channel_bells_about">Нагадування перед дзвінком. Без звуку, лише вібрація</string>
+    <string name="channel_homework">Домашні завдання</string>
+    <string name="channel_homework_about">Увечері нагадує, що треба зробити на завтра</string>
 </resources>

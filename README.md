@@ -22,6 +22,19 @@ Requires **Android 6.0+ (API 23)** and targets Android 15 (API 35). Android 14 i
 
 > If Android blocks the install: Settings → Apps → *your browser/file manager* → "Install unknown apps" → allow.
 
+## What's new in 2.4.0
+
+- **Тиждень (Week).** The whole week on one screen: a column per day, a row per lesson, the running lesson filled with the bell yellow. Arrows move to other weeks, tapping a lesson opens it.
+- **Завдання (Homework).** Tap a lesson to write down what was set. The app offers the next lessons of that subject as due dates, shows the task under the lesson, and keeps one list grouped by day.
+- **Нагадування (Reminders).** Off by default. Before the end of a lesson, before the start of one, in the morning before the first one, and in the evening if there's homework for tomorrow. Bell reminders vibrate without a sound, count down live and disappear on the bell.
+- **Канікули і скорочені дні (Holidays and short days).** Tap a date in the week: shorter lessons for that date, a free day, or free days until a date. The timer, the widget and the reminders all follow. Importing a new PDF keeps the holidays.
+- **Копія і обмін (Backup).** Save everything to a file and restore it (on another phone too), or send the week to classmates as text.
+- **The timer page answers more.** The header says how many lessons are left and when you go home. Finished lessons fold into one line, so the current one is on the first screen. After school a card shows how long you're free.
+- **Easier to read and press.** Higher contrast for secondary text, 48 dp targets, layouts that survive small screens and large system text, TalkBack labels (the timer is read once a minute, not digit by digit), and no shaking when animations are off in Android.
+- Editing lessons and bells moved to one tab, **Розклад**.
+
+Timetables saved by older versions load as before.
+
 ## What's new in 2.3.0
 
 - Calmer app design (by the sub-agent fable, PR #5): plain text tags instead of pills, a bottom tab bar with a sliding yellow marker, today's schedule as one rail (solid in a lesson, dashed on a break, the passed part yellow, a moving "now" dot), menu rows instead of icon cards, segmented setup progress, three corner radii, tabular figures for times. The widget is unchanged.
@@ -72,11 +85,22 @@ Requires **Android 6.0+ (API 23)** and targets Android 15 (API 35). Android 14 i
 The background is plain dark paper, and the bars in the top corner show which step you are on. Steps slide and scale between each other, and buttons have a springy press.
 
 ### Home screen
-- **Зараз (Now):** the countdown card, then today's timeline. The day is one rail, solid along a lesson and dotted along a break. The part already behind you is yellow and a dot marks «now», moving down as the lesson or the break runs out. Past lessons are faded. After school it shows the next school day.
-- **Уроки (Lessons):** edit lessons for any weekday.
-- **Дзвінки (Bells):** edit the bell times. Breaks between bells are labelled, and overlapping bells are highlighted in red.
-- The **⋯ menu** has: re-import from nz.ua, add the widget, a timer demo, and run setup again.
+<p>
+  <img src="docs/screens/homeWeek.png" width="200">
+  <img src="docs/screens/homeHomework.png" width="200">
+  <img src="docs/screens/homeDayOver.png" width="200">
+  <img src="docs/screens/sheetReminders.png" width="200">
+</p>
+
+- **Зараз (Now):** the countdown card, then today's timeline. The day is one rail, solid along a lesson and dotted along a break. The part already behind you is yellow and a dot marks «now», moving down as the lesson or the break runs out. Two or more finished lessons fold into «Позаду 2 уроки». After school it shows how long you're free and the next school day. Tap a lesson for its teacher, room and homework.
+- **Тиждень (Week):** the week as a grid. Tap a lesson to open it, tap a date to shorten that day or make it free.
+- **Завдання (Homework):** what's due, by day. Done tasks are hidden but can be brought back; everything is dropped 30 days after its date.
+- **Розклад (Timetable):** edit lessons for any weekday, and the bell times. Breaks between bells are labelled, and overlapping bells are pointed out in red.
+- The **⋯ menu** has: reminders, holidays and short days, re-import from nz.ua, backup and sharing, add the widget, widget animations, a timer demo, and run setup again.
 - You can **share or open a PDF** into the app from any file manager or browser. It imports straight away and asks before replacing your timetable.
+
+### Reminders
+`ReminderPlanner` (pure Kotlin) turns the timetable, the special days and the homework into a list of moments; `BellReminders` arms **one** exact alarm for the next of them and re-arms after each one, on every change, after a reboot, an app update or a clock change. If Android delivers an alarm late, bells that have already rung are skipped. On a break shorter than the lead time, the reminder waits for the previous lesson to end. Android 13+ asks for the notification permission when the first reminder is switched on.
 
 ### The countdown animation gets more intense near the bell
 ![intensity](docs/screens/countdown_intensity.png)
@@ -128,9 +152,15 @@ Teachers are shown the way Ukrainian schools address them: first name and patron
 app/src/main/java/ua/pererva/
 ├── MainActivity.kt               edge-to-edge Compose host; receives shared/opened PDFs
 ├── data/
-│   ├── Model.kt                  Lesson, Bell, Timetable (+ JSON); default bells
+│   ├── Model.kt                  Lesson, Bell, Timetable (+ JSON), holidays and short days; default bells
 │   ├── TimetableStore.kt         SharedPreferences + StateFlow; refreshes the widget on save
-│   └── ScheduleEngine.kt         "what's happening now": InLesson / Break / DayOver / Empty
+│   ├── ScheduleEngine.kt         "what's happening now": InLesson / Break / DayOver / Empty
+│   ├── DayFacts.kt, Words.kt     header lines, plurals, short subject names for the week grid
+│   ├── Homework.kt               homework list, due dates by subject, storage
+│   └── Backup.kt                 everything ↔ one JSON file; the week as text
+├── reminders/
+│   ├── ReminderPlanner.kt        what to remind about and when (pure Kotlin)
+│   └── BellReminders.kt          alarm, notifications, permission; ReminderReceiver
 ├── parser/
 │   ├── NzTimetableParser.kt      nz.ua grid → Timetable (pure Kotlin)
 │   └── PdfImporter.kt            PdfBox-Android: words + table borders
@@ -140,11 +170,15 @@ app/src/main/java/ua/pererva/
 └── ui/
     ├── PerervaApp.kt             setup ↔ home, import sheet
     ├── setup/SetupFlow.kt        the first-run flow
-    ├── home/HomeScreen.kt        tabs, timeline, menu, confetti
+    ├── home/                     HomeScreen (tabs, sheets, confetti), NowTab, Timeline, lesson sheet, menu
+    ├── week/WeekTab.kt           the week grid
+    ├── homework/HomeworkTab.kt   homework list and form
+    ├── day/DaySheet.kt           one date: usual / short / free, holidays
+    ├── settings/                 reminders, backup and sharing
     ├── countdown/CountdownHero.kt  the animated countdown (Canvas, per-frame clock)
     ├── editors/                  LessonsEditor, BellsEditor (+ time picker, generator)
     ├── importer/                 import state machine, scanning animation, preview
-    ├── components/               buttons, tags, step bars, odometer digits, confetti, widget preview
+    ├── components/               buttons, choices, steppers, sheets, odometer digits, confetti, widget preview
     └── theme/Theme.kt            paper/ink palette + widget gradients; corner radii; Kelly Slab + Inter
 ```
 
@@ -177,12 +211,16 @@ Then run `./gradlew assembleRelease`. Without the file, release builds fall back
 
 ```bash
 ./gradlew testDebugUnitTest --tests '*NzTimetableParserTest*' # parser tests on a real nz.ua layout
+./gradlew testDebugUnitTest                                  # everything below
 ./gradlew recordPaparazziDebug                              # re-render the screenshots in docs/screens
 NZ_PDF=/path/to/your.pdf ./gradlew testDebugUnitTest --tests '*PdfImporterLocalTest*' -i
 ```
 - `NzTimetableParserTest` runs on word positions taken from a real nz.ua export (`app/src/test/resources/nz_sample_words.tsv`; teacher surnames are anonymised). It checks every lesson, teacher, room, substitution and all 9 bells, both with and without table borders.
 - `PdfImporterLocalTest` runs the real PdfBox-Android extraction under Robolectric on your own PDF. It passed on the original timetable: 35 lessons, 9 bells, all names correct.
-- `ScreenshotTest` uses Paparazzi to render every screen. The images in `docs/screens` come from it.
+- `SpecialDaysTest`, `ReminderPlannerTest`: holidays, short days, header lines, due dates, and when each reminder fires.
+- `StorageTest`: a timetable saved by 2.3.0 loads unchanged, broken entries don't lose the rest, backups round-trip and foreign files are refused.
+- `BellRemindersTest` (Robolectric): one exact alarm at a time, the notification, the missing permission, a reboot.
+- `ScreenshotTest` uses Paparazzi to render every screen, with the clock pinned to a school day, also on a small phone and with large text. The images in `docs/screens` come from it.
 
 ## Current state and known limitations
 
@@ -193,7 +231,6 @@ NZ_PDF=/path/to/your.pdf ./gradlew testDebugUnitTest --tests '*PdfImporterLocalT
 - The widget timer shows `mm:ss` (Chronometer). The «25хв 0с» text style is only used on Android 6.
 
 ## Ideas for next versions
-- Notification "5 minutes to the bell" (optional).
 - Separate odd and even weeks (чисельник / знаменник), and multiple classes.
 
 ## Credits

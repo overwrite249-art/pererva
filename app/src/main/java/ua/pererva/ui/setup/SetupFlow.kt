@@ -165,12 +165,12 @@ fun SetupFlow(importer: ImportController, onPickPdf: () -> Unit, onDone: () -> U
                         onPickPdf = onPickPdf,
                         onManual = {
                             manual = true
-                            if (draft.source == Timetable.Source.NZ_UA || draft.bells.isEmpty()) draft = Timetable.EMPTY
+                            if (draft.source == Timetable.Source.NZ_UA || draft.bells.isEmpty()) draft = Timetable.EMPTY.keepingSpecialDaysOf(draft)
                             go(Step.LESSONS)
                         },
                         onImported = { tt ->
                             manual = false
-                            draft = tt
+                            draft = tt.keepingSpecialDaysOf(draft)
                             go(Step.WIDGET)
                         },
                     )

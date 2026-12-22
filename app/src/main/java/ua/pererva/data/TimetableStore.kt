@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import ua.pererva.reminders.BellReminders
 import ua.pererva.widget.SchoolWidgetProvider
 
 /**
@@ -33,6 +34,7 @@ object TimetableStore {
         _timetable.value = timetable
         prefs(context).edit().putString(KEY_TIMETABLE, timetable.toJson()).apply()
         SchoolWidgetProvider.updateAll(context)
+        BellReminders.reschedule(context)
     }
 
     fun update(context: Context, block: (Timetable) -> Timetable) = save(context, block(load(context)))

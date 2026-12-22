@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import ua.pererva.data.ScheduleEngine
 import ua.pererva.data.Timetable
+import ua.pererva.data.plural
 import ua.pererva.ui.components.staggerIn
 import ua.pererva.ui.theme.Ink
 import ua.pererva.ui.theme.Palette
@@ -102,16 +103,6 @@ private fun CountUp(target: Int, label: String, delayMs: Long, modifier: Modifie
     ) {
         Text("${v.value.toInt()}", style = MaterialTheme.typography.headlineLarge)
         Text(label, style = MaterialTheme.typography.labelMedium, color = Ink.soft)
-    }
-}
-
-private fun plural(n: Int, one: String, few: String, many: String): String {
-    val m10 = n % 10
-    val m100 = n % 100
-    return when {
-        m10 == 1 && m100 != 11 -> one
-        m10 in 2..4 && m100 !in 12..14 -> few
-        else -> many
     }
 }
 

@@ -5,6 +5,7 @@ import ua.pererva.data.SchoolStatus
 import ua.pererva.data.ScheduleEngine
 import ua.pererva.data.Slot
 import ua.pererva.data.Timetable
+import ua.pererva.data.lessonsCount
 import java.time.Duration
 import java.time.LocalDateTime
 
@@ -66,20 +67,10 @@ sealed class WidgetState {
 
 object WidgetStateCalculator {
 
-    private fun lessonsWord(n: Int): String {
-        val m10 = n % 10
-        val m100 = n % 100
-        return when {
-            m10 == 1 && m100 != 11 -> "урок"
-            m10 in 2..4 && m100 !in 12..14 -> "уроки"
-            else -> "уроків"
-        }
-    }
-
     /** "ще N уроків · до H:MM": [left] lessons still to come after the current one. */
     fun restOfDay(left: Int, home: LocalDateTime): String =
         if (left <= 0) "останній урок · до " + ScheduleEngine.hm(home)
-        else "ще " + left + " " + lessonsWord(left) + " · до " + ScheduleEngine.hm(home)
+        else "ще " + lessonsCount(left) + " · до " + ScheduleEngine.hm(home)
 
     fun themeFor(left: Duration): WidgetTheme = when {
         left.seconds > 30 * 60 -> WidgetTheme.LESSON_42
@@ -124,7 +115,11 @@ object WidgetStateCalculator {
             )
             is SchoolStatus.DayOver -> WidgetState.NoLessons(
                 title = "Немає уроків",
-                subtitle = st.nextDate?.let { "Розклад на " + ScheduleEngine.dayFull[it.dayOfWeek] } ?: "Наступний розклад",
+                subtitle = st.nextDate?.let {
+                    // «на середу»; after the holidays the weekday alone would be ambiguous.
+                    val far = it.isAfter(now.toLocalDate().plusDays(6))
+                    "Розклад на " + if (far) ScheduleEngine.dayMonth(it) else ScheduleEngine.dayAcc.getValue(it.dayOfWeek)
+                } ?: "Наступний розклад",
                 lessons = st.nextDay.map { "${it.number}.${it.lesson.name}" },
                 nextChange = ScheduleEngine.nextChange(st, now),
             )
